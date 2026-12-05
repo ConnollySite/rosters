@@ -297,6 +297,94 @@ td.day-slot-cell.rest-violation { box-shadow: inset -4px 0 0 0 #dc3545; }
 /* ══════════════════════════════════════════════
    PRINT — black & white, no fills, thin borders
    ══════════════════════════════════════════════ */
+
+/* ════════ LOOK: same family as the Hub (black band, blue line, plain type, line icons) ════════ */
+@media screen {
+:root { --ink:#111; --sub:#5F6368; --line:#DCDCD6; --bg:#F5F5F2; --blue:#1F5FBF; --blue-bg:#EAF1FB; }
+body { font-family:"Helvetica Neue",Helvetica,Arial,"Segoe UI",system-ui,sans-serif; background:var(--bg); color:var(--ink);
+  height:100vh; display:flex; flex-direction:column; overflow:hidden; }
+#contentArea { flex:1; min-height:0; height:auto !important; padding:12px 16px; }
+.ic { width:15px; height:15px; flex:none; display:block; }
+header { display:block; background:#fff; padding:0; border-bottom:1px solid var(--line); }
+header .band { background:#111; color:#fff; display:flex; align-items:center; gap:12px; padding:9px 16px; }
+header .logo { width:30px; height:30px; flex:none; } header .logo svg { width:100%; height:100%; display:block; }
+header .titles { flex:1; min-width:0; }
+header .eyebrow { font-size:10px; letter-spacing:.18em; text-transform:uppercase; color:#9A9A9A; }
+header h1 { color:#fff; font-size:19px; font-weight:700; letter-spacing:-.01em; margin:1px 0 0; }
+.band-right { display:flex; align-items:center; gap:12px; }
+.band-right .tb { color:#ddd; border:1px solid #3A3A3A; } .band-right .tb:hover { color:#fff; border-color:#fff; background:transparent; }
+#userLabel { color:#bbb; font-weight:600; opacity:1; }
+.save-indicator { background:transparent !important; color:#bbb !important; font-size:11.5px; font-weight:600; padding:0; border-radius:0; display:inline-flex; align-items:center; gap:6px; }
+.save-indicator::before { content:''; width:7px; height:7px; border-radius:50%; background:#3FB950; }
+.save-indicator.saving::before { background:#E3B341; } .save-indicator.error::before { background:#F85149; } .save-indicator.offline::before { background:#8B949E; }
+.save-indicator.error { color:#FF8A80 !important; }
+header .stripe { height:4px; background:var(--blue); }
+.toolbar { display:flex; align-items:center; gap:2px; flex-wrap:wrap; padding:5px 12px; }
+.tb { display:inline-flex; align-items:center; gap:6px; background:transparent; border:1px solid transparent; color:var(--ink); font:600 12.5px/1 inherit; font-family:inherit; padding:6px 9px; cursor:pointer; border-radius:0; white-space:nowrap; }
+.tb:hover { background:#F0F0EC; border-color:var(--line); }
+.tb:disabled { opacity:.35; cursor:default; background:transparent; border-color:transparent; }
+.tb span:empty { display:none; }
+.sep { width:1px; height:20px; background:var(--line); margin:0 6px; }
+.seg { display:inline-flex; border:1px solid #111; }
+.seg .tb { border:0; border-right:1px solid #111; } .seg .tb:last-child { border-right:0; }
+.seg .tb.on { background:#111; color:#fff; }
+.more { position:relative; } .more summary { list-style:none; } .more summary::-webkit-details-marker { display:none; }
+.more[open] > summary { background:#111; color:#fff; }
+.more-menu { position:absolute; top:calc(100% + 4px); left:0; z-index:100000; background:#fff; border:1px solid #111; box-shadow:0 8px 24px rgba(0,0,0,.15); display:flex; flex-direction:column; min-width:180px; padding:4px; }
+.more-menu .tb { justify-content:flex-start; }
+.exception-toggle { margin-left:auto; background:transparent; border:1px solid var(--line); color:var(--sub); border-radius:0; font-weight:600; padding:5px 9px; }
+#periodBar { background:#fff; border-bottom:1px solid var(--line); min-height:34px; }
+.period-item { color:var(--sub); font-size:12px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; border-right:0; border-bottom:3px solid transparent; margin-bottom:0; padding:0 14px; }
+.period-item:hover { background:#F5F5F2; color:var(--ink); }
+.period-item.active { background:transparent; color:var(--ink); border-bottom-color:var(--blue); }
+.del-period { color:#999; }
+#addPeriodBtn, #addTabBtn { background:transparent; color:var(--sub); font-size:18px; font-weight:400; }
+#addPeriodBtn:hover, #addTabBtn:hover { background:#F0F0EC; color:var(--ink); }
+#tabBar { background:var(--bg); border-bottom:1px solid var(--line); min-height:30px; }
+.tab { color:var(--sub); font-size:12px; border-right:0; border-bottom:2px solid transparent; margin-bottom:0; padding:0 12px; }
+.tab:hover { background:#ECECE7; }
+.tab.active { color:var(--ink); background:#fff; border-bottom-color:#111; }
+.del-tab { color:#999; }
+.btn { border-radius:0; font-weight:600; font-family:inherit; }
+.btn-blue, .btn-purple, .btn-orange { background:#111; color:#fff; } .btn-green { background:var(--blue); color:#fff; } .btn-red { background:#B3261E; color:#fff; }
+.btn-dark { background:#fff; color:var(--ink); border:1px solid var(--line); }
+#availPanel { border-bottom:3px solid var(--blue); }
+/* roster table */
+table.roster { box-shadow:none; border:1px solid #111; }
+table.roster th, table.roster td { border-color:var(--line); }
+th.name-corner { background:#fff; color:var(--sub); font-size:11px; text-transform:uppercase; letter-spacing:.08em; }
+th.day-th { background:#111; font-size:12px; letter-spacing:.02em; }
+th.day-th .day-sub { color:#9A9A9A; }
+th.day-th.day-sat, th.day-th.day-sun { background:var(--blue); } th.day-th.day-sat .day-sub, th.day-th.day-sun .day-sub { color:#CFE0F7; }
+th.day-th.hours-th { background:#2B2B2B; }
+td.emp-name-cell { background:#fff; border-right:1px solid #111; font-weight:600; }
+td.hours-cell { background:#FAFAF8; }
+.chip { border-radius:2px; }
+.add-cell-btn { border-radius:0; border-color:#E2E2DC; color:#B5B5AE; }
+.add-cell-btn:hover { border-color:var(--blue); color:var(--blue); background:var(--blue-bg); }
+.block-title { color:var(--ink); border-top:3px solid #111; padding-top:6px; margin-left:0; }
+/* cards */
+.shift-card, .emp-card { border-radius:0; box-shadow:none; border:1px solid var(--line); border-top:3px solid #111; }
+.shift-card-title { color:var(--ink); } .shift-card-count { border-radius:0; background:#F0F0EC; }
+.shift-card-slot, .emp-card-day, .tip-slot { border-radius:0; }
+.emp-card-copy { border-radius:0; background:#fff; } .emp-card-copy:hover { background:#111; border-color:#111; }
+/* windows */
+.modal-box { border-radius:0; border-top:4px solid var(--blue); }
+.modal-title { color:var(--ink); border-bottom:1px solid var(--line); }
+.modal-input, .modal-select { border-radius:0; }
+.memp, #modalEmpList, .mgr-shift, .mgr-status-row, .mgr-group-row, .radio-group, .avail-row, .hist-entry { border-radius:0; }
+.memp button, .memp-actions button { border-radius:0; background:#fff; color:#B3261E; border:1px solid var(--line); }
+.memp button:hover, .memp-actions button:hover { background:#B3261E; color:#fff; }
+.memp-actions button.memp-edit { background:#fff; color:#111; } .memp-actions button.memp-edit:hover { background:#111; color:#fff; }
+.memp-actions button.memp-back { background:#fff; color:var(--blue); } .memp-actions button.memp-back:hover { background:var(--blue); color:#fff; }
+#pickerPanel { border-radius:0; border:1px solid #111; }
+.tip-card { border-radius:0; border:1px solid #111; box-shadow:0 6px 20px rgba(0,0,0,.14); }
+.tip-name { color:var(--ink); }
+#pinBox { border-radius:0; border-top:4px solid var(--blue); } #pinSubmit { background:#111; border-radius:0; }
+#pinOverlay { background:#111; }
+@media (max-width:760px){ .toolbar .tb span { display:none; } .seg .tb span, .more summary span { display:inline; } .exception-toggle { margin-left:0; } }
+}
+
 @media print {
   @page { size: A4 landscape; margin: 8mm; }
 
@@ -370,43 +458,41 @@ td.day-slot-cell.rest-violation { box-shadow: inset -4px 0 0 0 #dc3545; }
 </head>
 <body>
 
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 9h18M9 9v11"/></symbol><symbol id="i-shift" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></symbol><symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.2-6 8-6s7 2 8 6"/></symbol><symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol><symbol id="i-tag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9Z"/><circle cx="8" cy="8" r="1.5"/></symbol><symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.8c1.7.8 2.7 2.5 3 5.2"/></symbol><symbol id="i-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></symbol><symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="1"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></symbol><symbol id="i-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5M4 20h16"/></symbol><symbol id="i-inbox" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h5l1.5 3h5L16 13h5"/><path d="M5 5h14l2 8v6H3v-6Z"/></symbol><symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol><symbol id="i-print" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8V3h10v5"/><rect x="3" y="8" width="18" height="9" rx="1"/><path d="M7 14h10v7H7Z"/></symbol><symbol id="i-undo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></symbol><symbol id="i-redo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></symbol><symbol id="i-hist" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></symbol><symbol id="i-log" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M8 8h8M8 12h8M8 16h5"/></symbol><symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="1"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol><symbol id="i-cap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9l10-5 10 5-10 5Z"/><path d="M6 11v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5"/></symbol><symbol id="i-win" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 8h18"/><rect x="11" y="11" width="7" height="6"/></symbol><symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol><symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></symbol><symbol id="i-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol><symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></symbol></svg>
 <header>
-  <h1>📅 Weekly Roster — By Name</h1>
-  <div class="header-btns">
-    <span id="saveIndicator" class="save-indicator saved">💾 Saved</span>
-    <span id="userLabel"></span>
-    <label class="exception-toggle">
-      <input type="checkbox" id="allowException"> Allow Double-Booking
-    </label>
-    <button class="btn btn-blue"   id="showRosterBtn">📋 Roster</button>
-    <button class="btn btn-blue"   id="showShiftsBtn">🗂 By Shift</button>
-    <button class="btn btn-blue"   id="showEmployeesBtn">👤 By Employee</button>
-    <button class="btn btn-purple" id="openShiftMgr">🛠 Shifts</button>
-    <button class="btn btn-purple" id="openStatusMgr">🏷 Statuses</button>
-    <button class="btn btn-red"    id="openEmpModal">👥 Employees</button>
-    <button class="btn btn-green"  id="exportBtn">💾 Export</button>
-    <button class="btn btn-green"  id="copyDataBtn">📋 Copy</button>
-    <button class="btn btn-dark"   id="importBtn">📂 Import</button>
-    <button class="btn btn-dark"   id="loadFromBtn">📥 Load from…</button>
-    <button class="btn btn-dark"   id="clearBtn">🗑 Clear Tab</button>
-    <button class="btn btn-dark"   id="printBtn">🖨 Print</button>
-    <button class="btn btn-dark"   id="undoBtn" title="Undo (Ctrl+Z)" disabled>↩ Undo</button>
-    <button class="btn btn-dark"   id="redoBtn" title="Redo (Ctrl+Shift+Z)" disabled>↪ Redo</button>
-    <button class="btn btn-orange" id="versionsBtn">🕘 Versions</button>
-    <button class="btn btn-orange" id="historyBtn">📜 History</button>
-    <button class="btn btn-dark"   id="lockBtn">🔒 Lock</button>
-    <button class="btn btn-purple" id="availBtn">🎓 Student availability</button>
- <button class="btn btn-dark" id="openPostsBtn" title="Floating window with the posts still open in this week, updated live">🧩 Open posts</button>
-    <button class="btn btn-purple" id="holSyncBtn" title="Bring the holidays from the Holiday Manager into the roster">🌴 Holidays</button>
+  <div class="band">
+    <div class="logo"><svg viewBox="0 0 512 512" aria-hidden="true"><circle cx="256" cy="256" r="236" fill="#fff"/><path d="M122 312 H210 L258 254 L300 202 H378" fill="none" stroke="#111" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/><circle cx="122" cy="312" r="26" fill="#fff" stroke="#111" stroke-width="20"/><circle cx="258" cy="254" r="26" fill="#fff" stroke="#111" stroke-width="20"/><circle cx="392" cy="202" r="26" fill="#fff" stroke="#111" stroke-width="20"/></svg></div>
+    <div class="titles"><div class="eyebrow">Connolly Site · By name</div><h1>Weekly Roster</h1></div>
+    <div class="band-right">
+      <span id="saveIndicator" class="save-indicator saved">Saved</span>
+      <span id="userLabel"></span>
+      <button class="tb" id="lockBtn" title="Lock this computer"><svg class="ic"><use href="#i-lock"/></svg><span>Lock</span></button>
+    </div>
+  </div>
+  <div class="stripe"></div>
+  <div class="header-btns toolbar">
+    <div class="seg" role="tablist"><button class="tb" id="showRosterBtn"><svg class="ic"><use href="#i-grid"/></svg><span>Roster</span></button><button class="tb" id="showShiftsBtn"><svg class="ic"><use href="#i-shift"/></svg><span>By shift</span></button><button class="tb" id="showEmployeesBtn"><svg class="ic"><use href="#i-user"/></svg><span>By employee</span></button></div>
+    <span class="sep"></span>
+    <button class="tb" id="openShiftMgr"><svg class="ic"><use href="#i-clock"/></svg><span>Shifts</span></button><button class="tb" id="openStatusMgr"><svg class="ic"><use href="#i-tag"/></svg><span>Statuses</span></button><button class="tb" id="openEmpModal"><svg class="ic"><use href="#i-users"/></svg><span>Employees</span></button>
+    <span class="sep"></span>
+    <button class="tb" id="openPostsBtn" title="Floating window with the posts still open in this week, updated live"><svg class="ic"><use href="#i-win"/></svg><span>Open posts</span></button><button class="tb" id="holSyncBtn" title="Bring the holidays from the Holiday Manager into the roster"><svg class="ic"><use href="#i-sun"/></svg><span>Holidays</span></button><button class="tb" id="availBtn"><svg class="ic"><use href="#i-cap"/></svg><span>Student availability</span></button>
+    <span class="sep"></span>
+    <button class="tb" disabled id="undoBtn" title="Undo (Ctrl+Z)"><svg class="ic"><use href="#i-undo"/></svg><span></span></button><button class="tb" disabled id="redoBtn" title="Redo (Ctrl+Shift+Z)"><svg class="ic"><use href="#i-redo"/></svg><span></span></button>
+    <span class="sep"></span>
+    <button class="tb" id="printBtn"><svg class="ic"><use href="#i-print"/></svg><span>Print</span></button>
+    <details class="more"><summary class="tb"><svg class="ic"><use href="#i-log"/></svg><span>More</span></summary><div class="more-menu">
+      <button class="tb" id="exportBtn"><svg class="ic"><use href="#i-down"/></svg><span>Export</span></button><button class="tb" id="copyDataBtn"><svg class="ic"><use href="#i-copy"/></svg><span>Copy data</span></button><button class="tb" id="importBtn"><svg class="ic"><use href="#i-up"/></svg><span>Import</span></button><button class="tb" id="loadFromBtn"><svg class="ic"><use href="#i-inbox"/></svg><span>Load from…</span></button><button class="tb" id="versionsBtn"><svg class="ic"><use href="#i-hist"/></svg><span>Versions</span></button><button class="tb" id="historyBtn"><svg class="ic"><use href="#i-log"/></svg><span>History</span></button><button class="tb" id="clearBtn"><svg class="ic"><use href="#i-trash"/></svg><span>Clear tab</span></button>
+    </div></details>
+    <label class="exception-toggle"><input type="checkbox" id="allowException"> Allow double-booking</label>
   </div>
 </header>
 <div id="availPanel">
   <div class="av-top">
-    <b>🎓 Student availability</b><span id="avCount"></span>
+    <b>Student availability</b><span id="avCount"></span>
     <input id="avSearch" type="search" placeholder="Search name or number…">
-    <button class="btn btn-blue" id="avRefresh">↻ Refresh</button>
-    <button class="btn btn-green" id="avCopyLink">🔗 Copy form link</button>
-    <button class="btn btn-purple" id="avImportAll">⬇ Import all into restrictions</button>
+    <button class="btn btn-dark" id="avRefresh">↻ Refresh</button>
+    <button class="btn btn-dark" id="avCopyLink">Copy form link</button>
+    <button class="btn btn-blue" id="avImportAll">Import all into restrictions</button>
     <button class="btn btn-dark" id="avClose">✕ Close</button>
   </div>
   <div id="avMsg"></div>
@@ -453,7 +539,7 @@ td.day-slot-cell.rest-violation { box-shadow: inset -4px 0 0 0 #dc3545; }
 </div>
 
 <div id="pickerPanel">
-  <input type="text" id="pickerSearch" placeholder="🔍 Type to search shifts..." autocomplete="off" />
+  <input type="text" id="pickerSearch" placeholder="Type to search shifts..." autocomplete="off" />
   <div id="pickerList"></div>
 </div>
 
@@ -461,8 +547,8 @@ td.day-slot-cell.rest-violation { box-shadow: inset -4px 0 0 0 #dc3545; }
   <div class="modal-box w340">
     <div class="modal-title">👥 Manage Employees</div>
     <div class="emp-modal-subbtns">
-      <button id="openCatMgr" class="btn btn-dark">🎨 Categories</button>
-      <button id="openGroupMgr" class="btn btn-dark">🧩 Groups</button>
+      <button id="openCatMgr" class="btn btn-dark">Categories</button>
+      <button id="openGroupMgr" class="btn btn-dark">Groups</button>
     </div>
     <div id="modalEmpList"></div>
     <div style="display:flex;gap:6px;">
@@ -470,16 +556,16 @@ td.day-slot-cell.rest-violation { box-shadow: inset -4px 0 0 0 #dc3545; }
       <button id="modalAddBtn" class="btn btn-blue">+ Add</button>
     </div>
     <input type="file" id="csvFileInput" accept=".csv" style="display:none;" />
-    <button id="importCsvBtn" class="btn btn-dark" style="width:100%;">📄 Import CSV</button>
+    <button id="importCsvBtn" class="btn btn-dark" style="width:100%;">Import CSV</button>
     <button id="migrateNoBtn" class="btn btn-dark" style="width:100%;" title="Names like &quot;John Smith (554419)&quot; become &quot;John Smith&quot; with Employee ID 554419">🔢 Move (numbers) from names to Employee ID</button>
-    <button id="copyNamesBtn" class="btn btn-green" style="width:100%;">📋 Copy names list (for Profiles)</button>
+    <button id="copyNamesBtn" class="btn btn-green" style="width:100%;">Copy names list (for Profiles)</button>
     <button id="modalCloseBtn" class="btn btn-dark" style="width:100%;">Close</button>
   </div>
 </div>
 
 <div id="periodModal" class="modal-backdrop">
   <div class="modal-box w420">
-    <div class="modal-title">📅 New Roster Period</div>
+    <div class="modal-title">New Roster Period</div>
     <div>
       <label class="modal-label">Period name <span style="color:#6c757d;font-weight:normal;">(e.g. "Week 19 May")</span></label>
       <input type="text" id="periodNameInput" class="modal-input" placeholder="Enter period name..." />
@@ -502,7 +588,7 @@ td.day-slot-cell.rest-violation { box-shadow: inset -4px 0 0 0 #dc3545; }
 <!-- SHIFT MANAGER MODAL -->
 <div id="shiftMgrModal" class="modal-backdrop">
   <div class="modal-box w520">
-    <div class="modal-title">🛠 Manage Shifts &amp; Slots <span style="font-size:11px;color:#6c757d;font-weight:normal;">(this roster only — new rosters start from these)</span></div>
+    <div class="modal-title">Manage Shifts &amp; Slots <span style="font-size:11px;color:#6c757d;font-weight:normal;">(this roster only — new rosters start from these)</span></div>
     <div id="shiftMgrList"></div>
     <button id="mgrAddShiftBtn" class="btn btn-blue" style="width:100%;">+ Add Shift</button>
     <button id="shiftMgrCloseBtn" class="btn btn-dark" style="width:100%;">Close</button>
@@ -512,7 +598,7 @@ td.day-slot-cell.rest-violation { box-shadow: inset -4px 0 0 0 #dc3545; }
 <!-- STATUS (DIARY) MANAGER MODAL -->
 <div id="statusMgrModal" class="modal-backdrop">
   <div class="modal-box w420">
-    <div class="modal-title">🏷 Manage Day Status Labels <span style="font-size:11px;color:#6c757d;font-weight:normal;">(Off, Sick, Hol, etc.)</span></div>
+    <div class="modal-title">Manage Day Status Labels <span style="font-size:11px;color:#6c757d;font-weight:normal;">(Off, Sick, Hol, etc.)</span></div>
     <div id="statusMgrList" style="display:flex;flex-direction:column;gap:8px;max-height:340px;overflow-y:auto;"></div>
     <button id="mgrAddStatusBtn" class="btn btn-blue" style="width:100%;">+ Add Status Label</button>
     <button id="statusMgrCloseBtn" class="btn btn-dark" style="width:100%;">Close</button>
@@ -522,7 +608,7 @@ td.day-slot-cell.rest-violation { box-shadow: inset -4px 0 0 0 #dc3545; }
 <!-- EMPLOYEE EDIT MODAL -->
 <div id="empEditModal" class="modal-backdrop">
   <div class="modal-box w340">
-    <div class="modal-title">✏️ Edit Employee</div>
+    <div class="modal-title">Edit Employee</div>
     <div>
       <label class="modal-label">Name</label>
       <input id="empEditName" class="modal-input" autocomplete="off" />
@@ -563,7 +649,7 @@ td.day-slot-cell.rest-violation { box-shadow: inset -4px 0 0 0 #dc3545; }
 <!-- CATEGORY MANAGER MODAL -->
 <div id="catMgrModal" class="modal-backdrop">
   <div class="modal-box w420">
-    <div class="modal-title">🎨 Manage Categories <span style="font-size:11px;color:#6c757d;font-weight:normal;">(colour legend)</span></div>
+    <div class="modal-title">Manage Categories <span style="font-size:11px;color:#6c757d;font-weight:normal;">(colour legend)</span></div>
     <div id="catMgrList" style="display:flex;flex-direction:column;gap:8px;max-height:340px;overflow-y:auto;"></div>
     <button id="mgrAddCatBtn" class="btn btn-blue" style="width:100%;">+ Add Category</button>
     <button id="catMgrCloseBtn" class="btn btn-dark" style="width:100%;">Close</button>
@@ -573,7 +659,7 @@ td.day-slot-cell.rest-violation { box-shadow: inset -4px 0 0 0 #dc3545; }
 <!-- GROUP MANAGER MODAL -->
 <div id="groupMgrModal" class="modal-backdrop">
   <div class="modal-box w420">
-    <div class="modal-title">🧩 Manage Groups <span style="font-size:11px;color:#6c757d;font-weight:normal;">(clusters names together in the list)</span></div>
+    <div class="modal-title">Manage Groups <span style="font-size:11px;color:#6c757d;font-weight:normal;">(clusters names together in the list)</span></div>
     <div id="groupMgrList" style="display:flex;flex-direction:column;gap:8px;max-height:340px;overflow-y:auto;"></div>
     <button id="mgrAddGroupBtn" class="btn btn-blue" style="width:100%;">+ Add Group</button>
     <button id="groupMgrCloseBtn" class="btn btn-dark" style="width:100%;">Close</button>
@@ -584,11 +670,11 @@ td.day-slot-cell.rest-violation { box-shadow: inset -4px 0 0 0 #dc3545; }
 <div id="historyModal" class="modal-backdrop">
   <div class="modal-box" style="width:580px;max-width:95vw;">
     <div class="history-header-row">
-      <div class="modal-title">📜 Activity History</div>
-      <button id="clearHistoryBtn" class="btn btn-red" style="font-size:11px;padding:4px 9px;">🗑 Clear All</button>
+      <div class="modal-title">Activity History</div>
+      <button id="clearHistoryBtn" class="btn btn-red" style="font-size:11px;padding:4px 9px;">Clear All</button>
     </div>
     <div class="history-filters">
-      <input type="text" id="histSearch" placeholder="🔍 Search person or shift…" />
+      <input type="text" id="histSearch" placeholder="Search person or shift…" />
       <select id="histTypeFilter">
         <option value="">All types</option>
         <option value="assign">Assigned</option>
@@ -708,7 +794,7 @@ function renderHistoryModal() {
 
   const list = document.getElementById('historyList');
   if (!filtered.length) {
-    list.innerHTML = `<div class="hist-empty">${activityHistory.length ? '🔍 No entries match your filters.' : '📭 No activity recorded yet.\nChanges you make will appear here.'}</div>`;
+    list.innerHTML = `<div class="hist-empty">${activityHistory.length ? 'No entries match your filters.' : 'No activity recorded yet.\nChanges you make will appear here.'}</div>`;
     return;
   }
   list.innerHTML = filtered.map(e => `
@@ -718,7 +804,7 @@ function renderHistoryModal() {
         <span class="hist-time" title="${new Date(e.time).toLocaleString()}">${formatHistTime(e.time)}</span>
       </div>
       <div class="hist-desc">${esc(e.desc)}</div>
-      ${e.ctx ? `<div class="hist-ctx">📌 ${esc(e.ctx)}</div>` : ''}
+      ${e.ctx ? `<div class="hist-ctx">${esc(e.ctx)}</div>` : ''}
     </div>`).join('');
 }
 function openHistoryModal() { renderHistoryModal(); document.getElementById('historyModal').classList.add('open'); }
@@ -1258,7 +1344,7 @@ let saveTimer = null;
 function setSaveStatus(status, msg) {
   const el = document.getElementById('saveIndicator');
   el.className = 'save-indicator ' + status;
-  el.textContent = msg;
+  el.textContent = String(msg).replace(/[\p{Extended_Pictographic}\uFE0F\u200D]+\s*/gu, '').trim();
 }
 // ── UNDO / REDO (this browser tab, up to 40 steps) ──────────────────
 let undoStack = [], redoStack = [], lastSnap = null;
@@ -1313,7 +1399,7 @@ let saveTimerPending = false;
 function saveData(skipUndo) {
   captureUndo(skipUndo === true);
   if (cloudConflict) return; // a save was already rejected — wait for the user to reload before trying again
-  setSaveStatus('saving', '⏳ Saving…');
+  setSaveStatus('saving', 'Saving…');
   clearTimeout(saveTimer);
   saveTimerPending = true;
   saveTimer = setTimeout(() => {
@@ -1369,8 +1455,8 @@ function cloudCall(body) {
 // only appears when a DIFFERENT user saved in between.
 let cloudInFlight = false, cloudQueued = null, forceSnapNext = false;
 function syncToCloud(payload) {
-  if (!SCRIPT_URL || SCRIPT_URL.indexOf('PASTE_') === 0) { setSaveStatus('offline', '📴 No cloud endpoint set'); return; }
-  if (!rosterPin) { setSaveStatus('offline', '🔒 Locked — reload and enter your PIN'); return; }
+  if (!SCRIPT_URL || SCRIPT_URL.indexOf('PASTE_') === 0) { setSaveStatus('offline', 'No cloud endpoint set'); return; }
+  if (!rosterPin) { setSaveStatus('offline', 'Locked — reload and enter your PIN'); return; }
   if (cloudInFlight) { cloudQueued = payload; return; }
   cloudInFlight = true;
   const finish = () => {
@@ -1385,7 +1471,7 @@ function syncToCloud(payload) {
           if (force) forceSnapNext = false;
           cloudVersion = res.version;
           cloudSavedAt = res.savedAt;
-          setSaveStatus('saved', '☁️ Saved');
+          setSaveStatus('saved', 'Saved');
           finish();
         } else if (res.conflict && res.savedBy && currentUser && res.savedBy === currentUser && tries < 3 && typeof res.currentVersion === 'number') {
           cloudVersion = res.currentVersion; // saved by you: continue from there
@@ -1399,14 +1485,14 @@ function syncToCloud(payload) {
         } else if (res.error === 'auth' || res.error === 'locked') {
           cloudConflict = true; // stop further save attempts until the page is reloaded
           clearStoredPin();
-          setSaveStatus('error', '🔒 PIN rejected — reload and sign in');
+          setSaveStatus('error', 'PIN rejected — reload and sign in');
           cloudInFlight = false;
         } else {
-          setSaveStatus('error', '❌ Save failed');
+          setSaveStatus('error', 'Save failed');
           finish();
         }
       })
-      .catch(() => { setSaveStatus('offline', '📴 Offline — saved locally only'); finish(); });
+      .catch(() => { setSaveStatus('offline', 'Offline — saved locally only'); finish(); });
   };
   attempt(0);
 }
@@ -1535,19 +1621,19 @@ async function loadData() {
   if (fillMissingWeekDates()) saveData(true);
   restoreLastView();
   setTimeout(() => { if (holOpPin()) syncHolidays(false); }, 1500);
-  document.getElementById('userLabel').textContent = currentUser ? '👤 ' + currentUser : '';
+  document.getElementById('userLabel').textContent = currentUser ? '' + currentUser : '';
   if (cloudOn) {
     if (cloudOk) {
-      setSaveStatus('saved', '☁️ Loaded');
+      setSaveStatus('saved', 'Loaded');
     } else if (reached) {
       // Cloud is empty (first run): push this browser's existing data up as the seed.
-      setSaveStatus(parsed ? 'saving' : 'saved', parsed ? '⏳ Uploading existing roster…' : '☁️ Ready');
+      setSaveStatus(parsed ? 'saving' : 'saved', parsed ? 'Uploading existing roster…' : 'Ready');
       if (parsed) syncToCloud({ periods, statusTypes, categories, groups, employees, employeeMeta, activityHistory, version: '1.5' });
     } else {
-      setSaveStatus('offline', '📴 Offline — using local copy');
+      setSaveStatus('offline', 'Offline — using local copy');
     }
   } else {
-    setSaveStatus('offline', '📴 No cloud endpoint set');
+    setSaveStatus('offline', 'No cloud endpoint set');
   }
 }
 
@@ -1955,7 +2041,7 @@ function renderRoster() {
   const emps = sortedEmployees();
 
   if (!emps.length) { container.innerHTML = '<span style="color:#6c757d;padding:20px;display:block">No employees added yet.</span>'; return; }
-  if (!tab.data.length) { container.innerHTML = '<span style="color:#6c757d;padding:20px;display:block">No shifts yet — click 🛠 Shifts to create one.</span>'; return; }
+  if (!tab.data.length) { container.innerHTML = '<span style="color:#6c757d;padding:20px;display:block">No shifts yet — click Shifts to create one.</span>'; return; }
 
   const dayLabels = currentDayLabels();
   const period = currentPeriod();
@@ -1991,7 +2077,7 @@ function renderRoster() {
           const isExceptionExtra = matches.length > 1;
           const style = shift.color ? ` style="background:${esc(shift.color)};color:#fff;border-color:${esc(shift.color)}"` : '';
           return `<div class="chip${isExceptionExtra?' exception-chip':''}${statusId?' under-status':''}"${style} data-si="${m.si}" data-sli="${m.sli}" data-emp="${esc(emp)}" data-di="${di}">
-            <span class="chip-label">${holidayOn(emp, dayISO(tab, di)) ? `<span title="On holiday in the Holiday Manager">🌴</span> ` : ''}${esc(shift.title)} · ${esc(shift.slotNames[m.sli])}${availViolation ? ` <span class="avail-badge" title="${esc(describeAvailabilityViolation(tab, emp, di, matches))}">⚠️</span>` : ''}</span>
+            <span class="chip-label">${holidayOn(emp, dayISO(tab, di)) ? `<span title="On holiday in the Holiday Manager" style="font-size:9px;border:1px solid currentColor;padding:0 2px;margin-right:2px">HOL</span>` : ''}${esc(shift.title)} · ${esc(shift.slotNames[m.sli])}${availViolation ? ` <span class="avail-badge" title="${esc(describeAvailabilityViolation(tab, emp, di, matches))}">⚠️</span>` : ''}</span>
             <span class="chip-x" data-act="remove">✕</span>
           </div>`;
         }).join('');
@@ -2099,7 +2185,7 @@ function renderShiftsView() {
   }).join('');
 
   const html = shiftCardsHtml + statusCardsHtml;
-  view.innerHTML = html || '<span style="color:#6c757d;padding:20px;display:block">No shifts yet — click 🛠 Shifts to create one.</span>';
+  view.innerHTML = html || '<span style="color:#6c757d;padding:20px;display:block">No shifts yet — click Shifts to create one.</span>';
 }
 
 // ── EMPLOYEE CARDS VIEW (per-person schedule, copy & paste to send) ──────────
@@ -2142,7 +2228,7 @@ function renderEmployeesView() {
       ? `${fmtHours(weekHrs)} this week · <strong>${fmtHours(cumHrs)} fortnight</strong>`
       : `<strong>${fmtHours(weekHrs)}</strong> this week`;
     return `<div class="emp-card" data-emp="${esc(emp)}">
-      <div class="emp-card-title"><span>${empNameCellHtml(emp)}</span><button class="emp-card-copy" data-emp="${esc(emp)}">📋 Copy</button></div>
+      <div class="emp-card-title"><span>${empNameCellHtml(emp)}</span><button class="emp-card-copy" data-emp="${esc(emp)}">Copy</button></div>
       ${rowsHtml}
       <div class="emp-card-hours">${hrsLine}</div>
     </div>`;
@@ -2187,7 +2273,7 @@ function renderEmployeesView() {
       }
       navigator.clipboard.writeText(lines.join('\n')).then(() => {
         btn.textContent = '✓ Copied'; btn.classList.add('copied');
-        setTimeout(() => { btn.textContent = '📋 Copy'; btn.classList.remove('copied'); }, 1500);
+        setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 1500);
       });
     });
   });
@@ -2569,8 +2655,8 @@ async function removeEmpByName(name) {
     `<label style="display:block;font-weight:600;margin-bottom:4px">From which day?</label>
      <input type="date" value="${def}" style="width:100%;padding:8px;border:1px solid #ced4da;border-radius:6px;font-size:15px">
      <div style="font-size:12px;margin-top:6px">Everything <b>before</b> this day stays as it is. From this day on, their shifts become open posts and they leave the list.</div>`, [
-    { id: 'del', label: '🗑 Delete from the roster', sub: 'Still with the company, just not on this roster any more.', bg: '#dc3545' },
-    { id: 'left', label: '🚪 Left the company', sub: 'Marked as left the company.', bg: '#0d6efd' },
+    { id: 'del', label: 'Delete from the roster', sub: 'Still with the company, just not on this roster any more.', bg: '#dc3545' },
+    { id: 'left', label: 'Left the company', sub: 'Marked as left the company.', bg: '#0d6efd' },
     { id: 'cancel', label: 'Cancel' }
   ]);
   if (!ans || !ans.date) return;
@@ -2747,7 +2833,7 @@ document.getElementById('modalAddBtn').addEventListener('click', () => {
 document.getElementById('modalEmpInput').addEventListener('keydown', e => { if (e.key==='Enter') document.getElementById('modalAddBtn').click(); });
 document.getElementById('copyNamesBtn').addEventListener('click', function(){
   const txt = (employees || []).join('\n'), b = this;
-  const done = () => { b.textContent = '✓ ' + (employees || []).length + ' names copied'; setTimeout(() => { b.textContent = '📋 Copy names list (for Profiles)'; }, 2500); };
+  const done = () => { b.textContent = '✓ ' + (employees || []).length + ' names copied'; setTimeout(() => { b.textContent = 'Copy names list (for Profiles)'; }, 2500); };
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, () => prompt('Copy this list:', txt));
   else prompt('Copy this list:', txt);
 });
@@ -2977,7 +3063,7 @@ function getVersionsModal() {
   if (!m) {
     m = document.createElement('div');
     m.id = 'versionsModal'; m.className = 'modal-backdrop';
-    m.innerHTML = '<div class="modal-box" style="width:560px;max-width:95vw;"><div class="modal-title">🕘 Earlier versions</div><div id="verBody"></div><div class="modal-actions"><button class="btn btn-dark" id="verClose">Close</button></div></div>';
+    m.innerHTML = '<div class="modal-box" style="width:560px;max-width:95vw;"><div class="modal-title">Earlier versions</div><div id="verBody"></div><div class="modal-actions"><button class="btn btn-dark" id="verClose">Close</button></div></div>';
     document.body.appendChild(m);
     m.querySelector('#verClose').onclick = () => m.classList.remove('open');
   }
@@ -2992,7 +3078,7 @@ async function openVersions() {
   try { res = await cloudCall({ action: 'history' }); } catch (e) { body.innerHTML = '<p>Can\'t reach the cloud right now.</p>'; return; }
   if (!res || !res.ok || !res.list) { body.innerHTML = '<p>Version history needs the newer backend (RosterCode.gs). Paste it in Apps Script and deploy a new version.</p>'; return; }
   let html = '<p style="font-size:13px;color:#555;margin:0 0 8px;">A copy is kept automatically about every 20 minutes (all of the last 2 days, then twice a day for 30 days). Restoring never loses the current roster: it is saved as a version first, and Undo also works.</p>' +
-    '<button class="btn btn-green" id="verNow" style="margin-bottom:10px;">💾 Save a version now</button>';
+    '<button class="btn btn-green" id="verNow" style="margin-bottom:10px;">Save a version now</button>';
   if (!res.list.length) html += '<p>No earlier versions yet. They appear as the roster is edited.</p>';
   html += res.list.map(v => `<div style="display:flex;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid #eee;"><div style="flex:1;font-size:13px;"><b>${esc(fmtVersionTime(v.t))}</b><br><span style="color:#777;">saved by ${esc(v.by)}</span></div><button class="btn btn-blue" data-vid="${esc(v.id)}">Restore…</button></div>`).join('');
   body.innerHTML = html;
@@ -3085,7 +3171,7 @@ async function syncHolidays(manual) {
   } catch (e) { holBusy = false; if (manual) alert("Can't reach the Holiday Manager. Check the connection."); return; }
   holBusy = false; holLastAt = Date.now();
   if (!res || !res.ok) {
-    if (res && res.error === 'auth') { try { localStorage.removeItem('roster_op_pin'); } catch (e) {} if (manual) alert('Wrong supervisor PIN. Press 🌴 Holidays again and type it.'); }
+    if (res && res.error === 'auth') { try { localStorage.removeItem('roster_op_pin'); } catch (e) {} if (manual) alert('Wrong supervisor PIN. Press Holidays again and type it.'); }
     else if (manual) alert((res && res.error) || 'Could not load the holidays.');
     return;
   }
@@ -3126,7 +3212,7 @@ async function syncHolidays(manual) {
   // days that already have duties: ask first
   Object.values(groups).forEach(g => {
     const lines = g.items.map(it => '• ' + (it.t.dayLabels && it.t.dayLabels[it.di] || DAYS[it.di]) + ' — ' + it.matches.map(m => it.t.data[m.si].title + ' · ' + it.t.data[m.si].slotNames[m.sli]).join(', '));
-    const ok = confirm('🌴 ' + nameNoText(g.emp) + ' is on holiday ' + holShort(g.h.start) + ' – ' + holShort(g.h.end) + ' (Holiday Manager).\n\n' +
+    const ok = confirm('' + nameNoText(g.emp) + ' is on holiday ' + holShort(g.h.start) + ' – ' + holShort(g.h.end) + ' (Holiday Manager).\n\n' +
       'All the duties in that period will be removed and replaced by "Hol":\n' + lines.join('\n') +
       '\n\nOK = remove the duties and put Hol\nCancel = keep the duties (you will not be asked again for these days)');
     g.items.forEach(it => {
@@ -3142,7 +3228,7 @@ async function syncHolidays(manual) {
     saveData();
   }
   render();
-  if (manual) alert('🌴 Holidays updated.\n\n' + added + ' day(s) set to Hol' + (removedDuties ? ' (' + removedDuties + ' duty(ies) removed)' : '') + '.\n' + removed + ' Hol day(s) taken away (holiday deleted or changed).' +
+  if (manual) alert('Holidays updated.\n\n' + added + ' day(s) set to Hol' + (removedDuties ? ' (' + removedDuties + ' duty(ies) removed)' : '') + '.\n' + removed + ' Hol day(s) taken away (holiday deleted or changed).' +
     (unmatched.length ? '\n\nNot found in the roster (check the name or staff number in the Holiday Manager):\n' + unmatched.join('\n') : ''));
 }
 document.getElementById('holSyncBtn').addEventListener('click', () => syncHolidays(true));
@@ -3168,7 +3254,7 @@ function applyRemote(res) {
   lsSet(STORAGE_KEY, JSON.stringify(res.data));
   undoStack = []; redoStack = []; lastSnap = stateSnap(); updateUndoButtons();
   render();
-  setSaveStatus('saved', '☁️ Updated' + (res.savedBy ? ' by ' + res.savedBy : ''));
+  setSaveStatus('saved', 'Updated' + (res.savedBy ? ' by ' + res.savedBy : ''));
 }
 async function pollCloud() {
   if (pollBusy || cloudConflict || !rosterPin || cloudVersion === null || document.hidden) return;
@@ -3336,7 +3422,7 @@ window.addEventListener('focus', pollCloud);
   document.getElementById('avRefresh').onclick = load;
   document.getElementById('avSearch').oninput = draw;
   document.getElementById('avCopyLink').onclick = function () {
-    var done = function () { msg(''); var b = document.getElementById('avCopyLink'); b.textContent = '✓ Link copied'; setTimeout(function () { b.textContent = '🔗 Copy form link'; }, 2000); };
+    var done = function () { msg(''); var b = document.getElementById('avCopyLink'); b.textContent = '✓ Link copied'; setTimeout(function () { b.textContent = 'Copy form link'; }, 2000); };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(FORM_URL).then(done, function () { prompt('Copy the link:', FORM_URL); });
     else prompt('Copy the link:', FORM_URL);
   };
@@ -3344,7 +3430,7 @@ window.addEventListener('focus', pollCloud);
 </script>
 <!-- ===== Floating window: posts still open this week (updates live) ===== -->
 <div id="opWin" style="display:none">
-  <div id="opHead"><span id="opTitle">🧩 Open posts</span><span id="opCopy" title="Copy the open posts (for WhatsApp)">📋</span><span id="opPop" title="Take it out of the browser: its own window, always on top">⧉</span><span id="opMin" title="Make small / big">▁</span><span id="opClose" title="Close">✕</span></div>
+  <div id="opHead"><span id="opTitle">Open posts</span><span id="opCopy" title="Copy the open posts (for WhatsApp)">Copy</span><span id="opPop" title="Take it out of the browser: its own window, always on top">⧉</span><span id="opMin" title="Make small / big">▁</span><span id="opClose" title="Close">✕</span></div>
   <div id="opDays"></div>
   <div id="opBody"></div>
 </div>
@@ -3376,7 +3462,7 @@ window.addEventListener('focus', pollCloud);
 (function () {
   const win = document.getElementById('opWin'), body = document.getElementById('opBody'), daysBox = document.getElementById('opDays');
   // keep the pieces in hand: when the window is taken out of the browser they are no longer in this page
-  let lastText = '';   // the same list as text, for 📋
+  let lastText = '';   // the same list as text, for 
   const titleEl = document.getElementById('opTitle'), popEl = document.getElementById('opPop'), minEl = document.getElementById('opMin'), closeEl = document.getElementById('opClose'), head = document.getElementById('opHead');
   const KEY = 'roster_openposts_v1';
   let st = { open: false, x: null, y: null, day: 'all', small: false };
@@ -3401,7 +3487,7 @@ window.addEventListener('focus', pollCloud);
       return items;
     });
     const total = perDay.reduce((n, it) => n + it.reduce((m, x) => m + x.open, 0), 0);
-    titleEl.textContent = '🧩 Open posts · ' + total + ' open';
+    titleEl.textContent = 'Open posts · ' + total + ' open';
     daysBox.innerHTML = '<button data-d="all" class="' + (st.day === 'all' ? 'on' : '') + '">All <span class="n">' + total + '</span></button>' +
       DAYS.map((_, di) => { const n = perDay[di].reduce((m, x) => m + x.open, 0); return '<button data-d="' + di + '" class="' + (String(st.day) === String(di) ? 'on' : '') + '">' + esc(String(labels[di]).replace(/\s+/g, ' ')) + (n ? ' <span class="n">' + n + '</span>' : ' ✓') + '</button>'; }).join('');
     const show = st.day === 'all' ? DAYS.map((_, di) => di) : [Number(st.day)];
@@ -3441,7 +3527,7 @@ window.addEventListener('focus', pollCloud);
   document.getElementById('openPostsBtn').addEventListener('click', () => setOpen(!st.open));
   closeEl.addEventListener('click', () => { if (pip) pip.close(); setOpen(false); });
   minEl.addEventListener('click', () => { st.small = !st.small; keep(); win.classList.toggle('small', st.small); });
-  // 📋 copy the list shown (the day chosen, or the whole week)
+  // copy the list shown (the day chosen, or the whole week)
   popEl.parentNode.querySelector('#opCopy').addEventListener('click', e => {
     const w = (e.view || window), t = lastText;
     const done = () => { const old = titleEl.textContent; titleEl.textContent = '✓ Copied'; setTimeout(() => { titleEl.textContent = old; }, 1200); };
@@ -3480,6 +3566,17 @@ window.addEventListener('focus', pollCloud);
   const _render = window.render;
   window.render = function () { _render.apply(this, arguments); try { draw(); } catch (e) {} };
   if (st.open) setTimeout(() => setOpen(true), 800);
+})();
+</script>
+<script>
+(function(){
+  var map = { roster:'showRosterBtn', shifts:'showShiftsBtn', employees:'showEmployeesBtn' };
+  function markView(){ Object.keys(map).forEach(function(k){ var b=document.getElementById(map[k]); if(b) b.classList.toggle('on', typeof activePage!=='undefined' && activePage===k); }); }
+  var r0 = window.render; if (typeof r0 === 'function') { window.render = function(){ var x = r0.apply(this, arguments); markView(); return x; }; }
+  markView();
+  // close the "More" menu after choosing something
+  document.querySelectorAll('.more-menu .tb').forEach(function(b){ b.addEventListener('click', function(){ var d=b.closest('details'); if(d) d.open=false; }); });
+  document.addEventListener('click', function(e){ var d=document.querySelector('details.more[open]'); if(d && !d.contains(e.target)) d.open=false; });
 })();
 </script>
 </body>
