@@ -171,6 +171,8 @@ td.day-slot-cell.rest-violation { box-shadow: inset -4px 0 0 0 #dc3545; }
 .memp button:hover, .memp-actions button:hover { background: #bb2d3b; }
 .memp-actions button.memp-edit { background: #0d6efd; }
 .memp-actions button.memp-edit:hover { background: #0b5ed7; }
+.memp-actions button.memp-back { background: #198754; }
+.memp-actions button.memp-back:hover { background: #157347; }
 .emp-modal-subbtns { display: flex; gap: 6px; }
 .emp-modal-subbtns .btn { flex: 1; font-size: 11px; padding: 6px 4px; }
 
@@ -1209,8 +1211,24 @@ function getEmpMeta(name) {
 function getCategory(id) { return categories.find(c => c.id === id) || null; }
 // Employees sort alphabetically within their group; grouped employees are
 // clustered together (in group-creation order) ahead of everyone ungrouped.
+// ── People who left: they stay in the weeks before they left, and disappear from that week on ──
+function tabPos(pi, ti) { return pi * 1000 + ti; }
+function tabInfoOf(tab) { for (let pi = 0; pi < periods.length; pi++) { const ti = periods[pi].tabs.indexOf(tab); if (ti >= 0) return { pi, ti }; } return null; }
+// is this week (tab) on or after the week the person left?
+function tabIsFromLeave(tab, m) {
+  if (!m || !m.leftFrom) return false;
+  const ws = tabWeekStartISO(tab);
+  if (ws) return ws >= m.leftFrom;
+  const at = tabInfoOf(tab);                         // weeks without a date: go by their place in the list
+  return !!(at && m.leftPos != null && tabPos(at.pi, at.ti) >= m.leftPos);
+}
+function empActiveIn(name, tab) { const m = employeeMeta && employeeMeta[name]; return !(m && m.leftFrom && tab && tabIsFromLeave(tab, m)); }
+function leftEmployeesIn(tab) { return currentEmployees().filter(n => !empActiveIn(n, tab)).sort(); }
+function fmtISO(iso) { const d = new Date(iso + 'T12:00:00'); return isNaN(d) ? iso : d.toLocaleDateString('en-IE', { day: '2-digit', month: 'short', year: 'numeric' }); }
+
 function sortedEmployees() {
-  const emps = currentEmployees().slice();
+  const tabNow = currentTab();
+  const emps = currentEmployees().filter(n => empActiveIn(n, tabNow));
   return emps.sort((a, b) => {
     const ga = getEmpMeta(a).group || '';
     const gb = getEmpMeta(b).group || '';
@@ -2498,31 +2516,77 @@ function renderEmpModal() {
           <span class="memp-info">${dot}${esc(e)}${no}${grp}</span>
           <span class="memp-actions">
             <button class="memp-edit" data-emp="${esc(e)}" title="Edit">✎</button>
-            <button class="memp-del" data-emp="${esc(e)}" title="Remove">✕</button>
+            <button class="memp-del" data-emp="${esc(e)}" title="Left the company / delete">✕</button>
           </span>
         </div>`;
       }).join('')
     : `<span style="color:#6c757d;font-size:12px">No employees yet.</span>`;
+  const gone = leftEmployeesIn(currentTab());
+  if (gone.length) {
+    list.insertAdjacentHTML('beforeend', `<div style="margin-top:12px;padding-top:8px;border-top:1px solid #dee2e6;font-size:12px;font-weight:600;color:#6c757d">Removed / left the company (${gone.length})</div>` +
+      gone.map(e => { const m = getEmpMeta(e); const no = m.empNo && m.empNo !== '000000' ? ` <span class="emp-no">(${esc(m.empNo)})</span>` : '';
+        return `<div class="memp" style="opacity:.65"><span class="memp-info">${esc(e)}${no} <span style="font-size:11px;color:#6c757d">· ${esc(employeeMeta[e].leftReason === 'Left the company' ? 'left the company' : 'deleted')} from ${esc(fmtISO(employeeMeta[e].leftFrom))}</span></span>
+          <span class="memp-actions"><button class="memp-back" data-emp="${esc(e)}" title="Bring back">↺</button></span></div>`; }).join(''));
+  }
+  list.querySelectorAll('.memp-back').forEach(b => b.addEventListener('click', () => restoreEmp(b.dataset.emp)));
   list.querySelectorAll('.memp-del').forEach(b => b.addEventListener('click', () => removeEmpByName(b.dataset.emp)));
   list.querySelectorAll('.memp-edit').forEach(b => b.addEventListener('click', () => openEmpEditModal(b.dataset.emp)));
 }
-function removeEmpByName(name) {
-  const emps = currentEmployees();
-  const i = emps.indexOf(name);
-  if (i === -1) return;
-  // Employees are shared across the whole app, so removing one here removes
-  // them everywhere — every period, every week's assignments and overrides.
-  if (!confirm(`Remove "${name}" from the app? This will clear their assignments in every roster period.`)) return;
-  emps.splice(i, 1);
-  delete employeeMeta[name];
-  periods.forEach(p => p.tabs.forEach(t => {
-    ensureTabOverrides(t);
-    delete t.metaOverride[name];
-    delete t.availability[name];
-    t.data.forEach(shift => shift.slots.forEach(row => {
-      for (let j = 0; j < row.length; j++) if (row[j] === name) row[j] = '';
+// small choice box: resolves with the id of the button pressed (or null)
+function askChoice(title, html, buttons) {
+  return new Promise(resolve => {
+    const ov = document.createElement('div');
+    ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
+    ov.innerHTML = `<div style="background:#fff;color:#212529;border-radius:10px;max-width:440px;width:100%;padding:18px 18px 14px;box-shadow:0 10px 30px rgba(0,0,0,.25);font-size:14px">
+      <div style="font-weight:700;font-size:16px;margin-bottom:8px">${title}</div><div style="color:#495057;line-height:1.45">${html}</div>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:14px">${buttons.map(b => `<button data-id="${b.id}" style="padding:10px 12px;border-radius:6px;border:1px solid ${b.bg || '#ced4da'};background:${b.bg || '#fff'};color:${b.bg ? '#fff' : '#212529'};font-weight:600;cursor:pointer;text-align:left">${b.label}${b.sub ? `<div style="font-weight:400;font-size:12px;opacity:.85;margin-top:2px">${b.sub}</div>` : ''}</button>`).join('')}</div></div>`;
+    const done = v => { const d = ov.querySelector('input[type=date]'); ov.remove(); resolve(v && d ? { id: v, date: d.value } : v); };
+    ov.addEventListener('click', e => { if (e.target === ov) done(null); const b = e.target.closest('button[data-id]'); if (b) done(b.dataset.id === 'cancel' ? null : b.dataset.id); });
+    document.body.appendChild(ov);
+  });
+}
+function addDaysISO(iso, n) { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return toISODate(d); }
+// clear the person from every day on/after the leaving day (earlier days and weeks are never touched)
+function clearFromDay(name, fromISO, fromPos) {
+  periods.forEach((p, pi) => p.tabs.forEach((t, ti) => {
+    const ws = tabWeekStartISO(t);
+    const dayGone = di => ws ? addDaysISO(ws, di) >= fromISO : tabPos(pi, ti) > fromPos;
+    if (t.statusAssignments) Object.keys(t.statusAssignments).forEach(k => { const [n, di] = k.split('||'); if (n === name && dayGone(+di)) delete t.statusAssignments[k]; });
+    t.data.forEach(shift => shift.slots.forEach((row, sli) => {
+      // slots are [slot][day]
+      for (let di = 0; di < row.length; di++) if (row[di] === name && dayGone(di)) row[di] = '';
     }));
   }));
+}
+async function removeEmpByName(name) {
+  const emps = currentEmployees();
+  if (emps.indexOf(name) === -1) return;
+  const tab = currentTab();
+  const ws = tabWeekStartISO(tab) || toISODate(new Date());
+  const today = toISODate(new Date()), we = addDaysISO(ws, 6);
+  const def = today >= ws && today <= we ? today : ws;
+  const ans = await askChoice('Remove ' + esc(name) + '?',
+    `<label style="display:block;font-weight:600;margin-bottom:4px">From which day?</label>
+     <input type="date" value="${def}" style="width:100%;padding:8px;border:1px solid #ced4da;border-radius:6px;font-size:15px">
+     <div style="font-size:12px;margin-top:6px">Everything <b>before</b> this day stays as it is. From this day on, their shifts become open posts and they leave the list.</div>`, [
+    { id: 'del', label: '🗑 Delete from the roster', sub: 'Still with the company, just not on this roster any more.', bg: '#dc3545' },
+    { id: 'left', label: '🚪 Left the company', sub: 'Marked as left the company.', bg: '#0d6efd' },
+    { id: 'cancel', label: 'Cancel' }
+  ]);
+  if (!ans || !ans.date) return;
+  const from = ans.date;
+  if (!employeeMeta[name]) employeeMeta[name] = {};
+  employeeMeta[name].leftFrom = from;
+  employeeMeta[name].leftPos = tabPos(activePeriod, activeTab) + (from > ws ? 1 : 0);
+  employeeMeta[name].leftReason = ans.id === 'left' ? 'Left the company' : 'Deleted from the roster';
+  clearFromDay(name, from, tabPos(activePeriod, activeTab) - (from > ws ? 0 : 1));
+  if (typeof logActivity === 'function') logActivity('shift-act', `${employeeMeta[name].leftReason} from ${fmtISO(from)}: ${name}`, '');
+  saveData(); render(); renderEmpModal();
+}
+function restoreEmp(name) {
+  const m = employeeMeta && employeeMeta[name]; if (!m) return;
+  if (!confirm(`Bring "${name}" back? They will show again in every week.`)) return;
+  delete m.leftFrom; delete m.leftPos; delete m.leftReason;
   saveData(); render(); renderEmpModal();
 }
 
@@ -2673,6 +2737,7 @@ document.getElementById('modalAddBtn').addEventListener('click', () => {
   const input = document.getElementById('modalEmpInput');
   const name = input.value.trim();
   const emps = currentEmployees();
+  if (name && emps.includes(name) && employeeMeta[name] && employeeMeta[name].leftFrom) { restoreEmp(name); input.value = ''; return; }
   if (name && !emps.includes(name)) {
     emps.push(name); emps.sort();
     saveData(); render(); renderEmpModal();
