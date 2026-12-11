@@ -475,7 +475,7 @@ td.hours-cell { background:#FAFAF8; }
     <span class="sep"></span>
     <button class="tb" id="openShiftMgr"><svg class="ic"><use href="#i-clock"/></svg><span>Shifts</span></button><button class="tb" id="openStatusMgr"><svg class="ic"><use href="#i-tag"/></svg><span>Statuses</span></button><button class="tb" id="openEmpModal"><svg class="ic"><use href="#i-users"/></svg><span>Employees</span></button>
     <span class="sep"></span>
-    <button class="tb" id="openPostsBtn" title="Floating window with the posts still open in this week, updated live"><svg class="ic"><use href="#i-win"/></svg><span>Open posts</span></button><button class="tb" id="holSyncBtn" title="Bring the holidays from the Holiday Manager into the roster"><svg class="ic"><use href="#i-sun"/></svg><span>Holidays</span></button><button class="tb" id="availBtn"><svg class="ic"><use href="#i-cap"/></svg><span>Student availability</span></button>
+    <button class="tb" id="openPostsBtn" title="Floating window with the posts still open in this week, updated live"><svg class="ic"><use href="#i-win"/></svg><span>Open posts</span></button><button class="tb" id="memoBtn" title="Memos not signed yet (from Profiles)"><svg class="ic"><use href="#i-log"/></svg><span>Memos</span></button><button class="tb" id="holSyncBtn" title="Bring the holidays from the Holiday Manager into the roster"><svg class="ic"><use href="#i-sun"/></svg><span>Holidays</span></button><button class="tb" id="availBtn"><svg class="ic"><use href="#i-cap"/></svg><span>Student availability</span></button>
     <span class="sep"></span>
     <button class="tb" disabled id="undoBtn" title="Undo (Ctrl+Z)"><svg class="ic"><use href="#i-undo"/></svg><span></span></button><button class="tb" disabled id="redoBtn" title="Redo (Ctrl+Shift+Z)"><svg class="ic"><use href="#i-redo"/></svg><span></span></button>
     <span class="sep"></span>
@@ -1337,7 +1337,9 @@ function empNameCellHtml(name) {
   const cat = m.category ? getCategory(m.category) : null;
   const dot = cat ? `<span class="cat-dot" style="background:${esc(cat.color)}" title="${esc(cat.label)}"></span>` : '';
   const no = m.empNo && m.empNo !== '000000' ? ` <span class="emp-no">(${esc(m.empNo)})</span>` : '';
-  return `${dot}${esc(name)}${no}`;
+  const pend = memoPendingFor(name);
+  const p = pend.length ? ` <span class="memo-p" data-emp="${esc(name)}" title="${pend.length} memo(s) not signed yet — click">P${pend.length > 1 ? pend.length : ''}</span>` : '';
+  return `${dot}${esc(name)}${no}${p}`;
 }
 
 let saveTimer = null;
@@ -3579,5 +3581,90 @@ window.addEventListener('focus', pollCloud);
   document.addEventListener('click', function(e){ var d=document.querySelector('details.more[open]'); if(d && !d.contains(e.target)) d.open=false; });
 })();
 </script>
+<script>
+/* ===== Memos not signed yet: a "P" next to the name (data from Profiles) ===== */
+var PROF_URL = 'https://script.google.com/macros/s/AKfycbwIlCX1TCTRSwmyMY83gCqmGd4IvDpUT0PJ5phhrHe0hUCFPvL3q_Xiv3pv_76hP5plbw/exec';
+var memoState = (function(){ try { return JSON.parse(localStorage.getItem('roster_memo_pending') || 'null'); } catch (e) { return null; } })();
+function memoNorm(n) { return String(n || '').toLowerCase().replace(/\(\s*\d+\s*\)/g, '').replace(/[^a-z]/g, ''); }
+function memoDigits(n) { return String(n || '').replace(/\D/g, '').replace(/^0+/, ''); }
+var memoIdx = null;
+function memoBuildIdx() {
+  memoIdx = { byNo: {}, byName: {} };
+  ((memoState && memoState.people) || []).forEach(function (p) {
+    var d = memoDigits(p.badge); if (d) memoIdx.byNo[d] = p;
+    var n = memoNorm(p.name); if (n) memoIdx.byName[n] = p;
+  });
+}
+function memoPendingFor(name) {
+  if (!memoState) return [];
+  if (!memoIdx) memoBuildIdx();
+  var m = (typeof getEmpMeta === 'function' ? getEmpMeta(name) : {}) || {};
+  var p = (m.empNo && m.empNo !== '000000' && memoIdx.byNo[memoDigits(m.empNo)]) || memoIdx.byName[memoNorm(name)];
+  return p ? p.pending : [];
+}
+function memoPin() { try { return localStorage.getItem('roster_prof_pin') || ''; } catch (e) { return ''; } }
+async function memoSync(manual) {
+  var pin = memoPin();
+  if (!pin) {
+    if (!manual) return;
+    var p = prompt('Your Profiles PIN (only asked once on this computer):');
+    if (!p) return;
+    pin = p.trim(); try { localStorage.setItem('roster_prof_pin', pin); } catch (e) {}
+  }
+  var btn = document.getElementById('memoBtn'); if (btn) btn.disabled = true;
+  try {
+    var r = await fetch(PROF_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'memoPendingPin', pin: pin }) }).then(function (x) { return x.json(); });
+    if (r && r.ok) {
+      memoState = { people: r.people || [], memos: r.memos || [], at: r.serverTime || '' };
+      try { localStorage.setItem('roster_memo_pending', JSON.stringify(memoState)); } catch (e) {}
+      memoIdx = null; if (typeof render === 'function') render();
+      if (manual) memoShowAll();
+    } else if (r && r.error) {
+      if (/pin/i.test(r.error)) { try { localStorage.removeItem('roster_prof_pin'); } catch (e) {} }
+      if (manual) alert(/unknown action/i.test(r.error) ? 'Profiles is not updated yet for memos (paste the new Profiles code and deploy a new version).' : ('Profiles: ' + r.error));
+    }
+  } catch (e) { if (manual) alert('Could not reach Profiles. Check the internet and try again.'); }
+  if (btn) btn.disabled = false;
+}
+function memoPop(html) {
+  var old = document.getElementById('memoPop'); if (old) old.remove();
+  var ov = document.createElement('div'); ov.id = 'memoPop';
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:100001;display:flex;align-items:center;justify-content:center;padding:16px';
+  ov.innerHTML = '<div style="background:#fff;color:#111;max-width:460px;width:100%;max-height:80vh;overflow:auto;border-top:4px solid #1F5FBF;padding:16px 18px;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.25)">' + html +
+    '<button id="memoPopX" style="margin-top:14px;width:100%;padding:9px;border:1px solid #111;background:#111;color:#fff;font-weight:700;cursor:pointer">Close</button></div>';
+  ov.addEventListener('click', function (e) { if (e.target === ov || e.target.id === 'memoPopX') ov.remove(); });
+  document.body.appendChild(ov);
+}
+function memoItem(m) { return '<div style="padding:8px 0;border-bottom:1px solid #DCDCD6"><b>' + esc(m.title || m.id) + '</b><div style="font-size:12px;color:#5F6368">Code ' + esc(m.id) + (m.date ? ' · sent ' + esc(m.date.split('-').reverse().join('/')) : '') + '</div></div>'; }
+function memoShowFor(name) {
+  var pend = memoPendingFor(name);
+  memoPop('<div style="font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#1F5FBF;font-weight:700">Pending memos</div><div style="font-size:17px;font-weight:700;margin:2px 0 8px">' + esc(name) + '</div>' +
+    (pend.length ? pend.map(memoItem).join('') : '<div>Nothing pending.</div>') +
+    '<div style="font-size:11.5px;color:#5F6368;margin-top:8px">Updated ' + esc((memoState && memoState.at) || '') + ' · disappears when the signed copy arrives in Profiles.</div>');
+}
+function memoShowAll() {
+  var memos = (memoState && memoState.memos) || [], people = (memoState && memoState.people) || [];
+  if (!memos.length) { memoPop('<b>No memos waiting for signatures.</b><div style="font-size:12px;color:#5F6368;margin-top:6px">Add the memos you send in Profiles → More → Memos.</div>'); return; }
+  memoPop('<div style="font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#1F5FBF;font-weight:700">Memos not signed yet</div>' +
+    memos.map(function (m) {
+      var who = people.filter(function (p) { return p.pending.some(function (x) { return x.id === m.id; }); }).map(function (p) { return p.name; }).sort();
+      return '<div style="padding:10px 0;border-bottom:1px solid #DCDCD6"><b>' + esc(m.title || m.id) + '</b> <span style="color:#5F6368;font-size:12px">(' + esc(m.id) + ')</span><div style="font-weight:700;margin:3px 0">' + who.length + ' pending</div><div style="font-size:12.5px;color:#333;line-height:1.5">' + who.map(esc).join(', ') + '</div></div>';
+    }).join(''));
+}
+document.addEventListener('click', function (e) {
+  var p = e.target.closest && e.target.closest('.memo-p');
+  if (p) { e.preventDefault(); e.stopPropagation(); memoShowFor(p.getAttribute('data-emp')); }
+}, true);
+(function () {
+  var b = document.getElementById('memoBtn'); if (b) b.onclick = function () { memoSync(true); };
+  if (memoPin()) { memoSync(false); }
+  setInterval(function () { if (memoPin() && navigator.onLine) memoSync(false); }, 10 * 60 * 1000);
+})();
+</script>
+<style>
+.memo-p { display:inline-block; margin-left:5px; padding:0 4px; font-size:10px; font-weight:800; line-height:15px; color:#fff; background:#1F5FBF; cursor:pointer; vertical-align:1px; }
+.memo-p:hover { background:#111; }
+@media print { .memo-p { display:none !important; } }
+</style>
 </body>
 </html>
