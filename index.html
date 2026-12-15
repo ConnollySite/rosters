@@ -2012,6 +2012,10 @@ function showShiftTooltip(shiftIdx, currentDayIdx, anchorEl) {
   shiftTooltip.classList.add('visible');
 }
 function hideShiftTooltip() { clearTimeout(tipTimer); shiftTooltip.classList.remove('visible'); }
+// Close the right-click tooltip on any click elsewhere, Escape, or scroll
+document.addEventListener('mousedown', e => { if (e.button === 0 && !shiftTooltip.contains(e.target)) hideShiftTooltip(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') hideShiftTooltip(); });
+window.addEventListener('scroll', hideShiftTooltip, true);
 
 // ── ROSTER VIEW (names x days) ────────────────────────────────────────────────
 // What the person did on the Thursday before this week (the last day of the week before)
@@ -2106,8 +2110,8 @@ function renderRoster() {
       if (e.target.dataset.act === 'remove') { removeAssignment(emp, di, si, sli); return; }
       openPicker(emp, di, chip, { si, sli });
     });
-    chip.addEventListener('mouseenter', () => { clearTimeout(tipTimer); tipTimer = setTimeout(() => showShiftTooltip(si, di, chip), 120); });
-    chip.addEventListener('mouseleave', () => { clearTimeout(tipTimer); tipTimer = setTimeout(hideShiftTooltip, 80); });
+    // Shift occupancy tooltip now opens on right-click (not on hover)
+    chip.addEventListener('contextmenu', e => { e.preventDefault(); clearTimeout(tipTimer); showShiftTooltip(si, di, chip); });
   });
   container.querySelectorAll('.chip.status-chip').forEach(chip => {
     const di = +chip.dataset.di, emp = chip.dataset.emp;
