@@ -481,7 +481,7 @@ td.hours-cell { background:#FAFAF8; }
     <span class="sep"></span>
     <button class="tb" id="printBtn"><svg class="ic"><use href="#i-print"/></svg><span>Print</span></button>
     <details class="more"><summary class="tb"><svg class="ic"><use href="#i-log"/></svg><span>More</span></summary><div class="more-menu">
-      <button class="tb" id="exportBtn"><svg class="ic"><use href="#i-down"/></svg><span>Export</span></button><button class="tb" id="copyDataBtn"><svg class="ic"><use href="#i-copy"/></svg><span>Copy data</span></button><button class="tb" id="importBtn"><svg class="ic"><use href="#i-up"/></svg><span>Import</span></button><button class="tb" id="loadFromBtn"><svg class="ic"><use href="#i-inbox"/></svg><span>Load from…</span></button><button class="tb" id="versionsBtn"><svg class="ic"><use href="#i-hist"/></svg><span>Versions</span></button><button class="tb" id="historyBtn"><svg class="ic"><use href="#i-log"/></svg><span>History</span></button><button class="tb" id="clearBtn"><svg class="ic"><use href="#i-trash"/></svg><span>Clear tab</span></button>
+      <button class="tb" id="excelBtn" title="Download this roster period as an Excel file"><svg class="ic"><use href="#i-down"/></svg><span>Excel</span></button><button class="tb" id="exportBtn"><svg class="ic"><use href="#i-down"/></svg><span>Export</span></button><button class="tb" id="copyDataBtn"><svg class="ic"><use href="#i-copy"/></svg><span>Copy data</span></button><button class="tb" id="importBtn"><svg class="ic"><use href="#i-up"/></svg><span>Import</span></button><button class="tb" id="loadFromBtn"><svg class="ic"><use href="#i-inbox"/></svg><span>Load from…</span></button><button class="tb" id="versionsBtn"><svg class="ic"><use href="#i-hist"/></svg><span>Versions</span></button><button class="tb" id="historyBtn"><svg class="ic"><use href="#i-log"/></svg><span>History</span></button><button class="tb" id="clearBtn"><svg class="ic"><use href="#i-trash"/></svg><span>Clear tab</span></button>
     </div></details>
     <label class="exception-toggle"><input type="checkbox" id="allowException"> Allow double-booking</label>
   </div>
@@ -3670,5 +3670,78 @@ document.addEventListener('click', function (e) {
 .memo-p:hover { background:#111; }
 @media print { .memo-p { display:none !important; } }
 </style>
+<script>
+/* ===== Export the open roster period to Excel (.xlsx): one "by name" and one "by shift" sheet per week ===== */
+function loadXLSX() {
+  return new Promise(function (ok, bad) {
+    if (window.XLSX) return ok(window.XLSX);
+    var sc = document.createElement('script');
+    sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+    sc.onload = function () { ok(window.XLSX); }; sc.onerror = function () { bad(new Error('load')); };
+    document.head.appendChild(sc);
+  });
+}
+function xlShiftText(shift, sli) {
+  var slot = shift.slotNames && shift.slotNames[sli] ? ' · ' + shift.slotNames[sli] : '';
+  var t = (!/\d{1,2}:\d{2}/.test(slot) && (shift.startTime || shift.finishTime)) ? ' (' + (shift.startTime || '') + '-' + (shift.finishTime || '') + ')' : '';   // no repeat when the post name already has the times
+  return String(shift.title || '') + slot + t;
+}
+async function exportExcel() {
+  var XLSX;
+  try { XLSX = await loadXLSX(); } catch (e) { alert('Could not load the Excel tool. Check the internet and try again.'); return; }
+  var period = periods[activePeriod]; if (!period) return;
+  var keepTab = activeTab, wb = XLSX.utils.book_new(), used = {};
+  var sheetName = function (n) { n = String(n).replace(/[\\\/\?\*\[\]:]/g, ' ').slice(0, 31); var b = n, k = 2; while (used[n]) { n = b.slice(0, 28) + ' ' + (k++); } used[n] = 1; return n; };
+  try {
+    period.tabs.forEach(function (tab, ti) {
+      activeTab = ti;
+      ensureDayLabels(tab);
+      var days = tab.dayLabels, wk = tab.name || ('Week ' + (ti + 1));
+      // 1) by name
+      var rows = [['Name', 'Emp No'].concat(days).concat(['Hours'])];
+      sortedEmployees().filter(function (emp) { return !/^>>/.test(emp); }).forEach(function (emp) {
+        var m = getEmpMeta(emp) || {};
+        var r = [emp, m.empNo && m.empNo !== '000000' ? m.empNo : ''];
+        days.forEach(function (d, di) {
+          var parts = [], st = getStatus(tab, emp, di);
+          if (st) { var t = getStatusType(st); parts.push((t ? t.label : st).toUpperCase()); }
+          findAssignmentsInTab(tab, emp, di).forEach(function (a) { parts.push(xlShiftText(tab.data[a.si], a.sli)); });
+          r.push(parts.join('\n'));
+        });
+        var h = 0; try { h = computeWeeklyHours(tab, emp); } catch (e) {}
+        r.push(Math.round(h * 100) / 100);
+        rows.push(r);
+      });
+      var ws = XLSX.utils.aoa_to_sheet(rows);
+      ws['!cols'] = [{ wch: 26 }, { wch: 9 }].concat(days.map(function () { return { wch: 30 }; })).concat([{ wch: 8 }]);
+      ws['!freeze'] = { xSplit: 1, ySplit: 1 };
+      ws['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: rows.length - 1, c: rows[0].length - 1 } }) };
+      XLSX.utils.book_append_sheet(wb, ws, sheetName(wk + ' - by name'));
+      // 2) by shift
+      var rs = [['Shift', 'Post', 'Start', 'Finish'].concat(days)];
+      tab.data.forEach(function (shift) {
+        shift.slots.forEach(function (row, sli) {
+          var r = [shift.title || '', (shift.slotNames && shift.slotNames[sli]) || '', shift.startTime || '', shift.finishTime || ''];
+          days.forEach(function (d, di) {
+            var runs = !shift.runDays || shift.runDays.indexOf(di) >= 0;
+            if (!runs) { r.push('—'); return; }
+            var n = row[di] || '';
+            if (n) { var mm = getEmpMeta(n) || {}; if (mm.empNo && mm.empNo !== '000000') n += ' (' + mm.empNo + ')'; }
+            r.push(n || 'OPEN');
+          });
+          rs.push(r);
+        });
+      });
+      var ws2 = XLSX.utils.aoa_to_sheet(rs);
+      ws2['!cols'] = [{ wch: 28 }, { wch: 18 }, { wch: 7 }, { wch: 7 }].concat(days.map(function () { return { wch: 26 }; }));
+      ws2['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: Math.max(0, rs.length - 1), c: rs[0].length - 1 } }) };
+      XLSX.utils.book_append_sheet(wb, ws2, sheetName(wk + ' - by shift'));
+    });
+  } finally { activeTab = keepTab; }
+  var fname = ('Roster ' + (period.name || '')).replace(/[\\\/:*?"<>|]+/g, '-').trim() + '.xlsx';
+  XLSX.writeFile(wb, fname);
+}
+(function () { var b = document.getElementById('excelBtn'); if (b) b.addEventListener('click', function () { var d = b.closest('details'); if (d) d.open = false; exportExcel(); }); })();
+</script>
 </body>
 </html>
