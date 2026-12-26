@@ -387,7 +387,26 @@ td.hours-cell { background:#FAFAF8; }
 
 table.roster.both-weeks th.wk-head { text-align:center; font-size:13px; letter-spacing:.06em; text-transform:uppercase; }
 table.roster.both-weeks .wk2 { border-left:4px solid #111 !important; }
-table.roster.both-weeks td.day-slot-cell { min-width:92px; }
+/* squeezed so the 14 days fit the window */
+table.roster.both-weeks { table-layout:fixed; width:100%; }
+table.roster.both-weeks th.name-corner { width:128px; }
+table.roster.both-weeks th.hours-th { width:42px; padding:4px 1px; font-size:9.5px; }
+table.roster.both-weeks th.day-th { min-width:0; padding:5px 1px; font-size:10px; letter-spacing:0; white-space:normal; line-height:1.15; }
+table.roster.both-weeks th.wk-head { font-size:11.5px; padding:4px; }
+table.roster.both-weeks td.day-slot-cell { min-width:0; padding:2px; }
+table.roster.both-weeks td.emp-name-cell { font-size:10.5px; padding:3px 4px; white-space:normal; line-height:1.15; word-break:break-word; }
+table.roster.both-weeks td.emp-name-cell .emp-no { display:block; font-size:9px; font-weight:400; }
+table.roster.both-weeks td.hours-cell { font-size:10px; padding:2px 1px; text-align:center; }
+table.roster.both-weeks td.hours-cell .hrs-cum { display:block; font-size:9px; }
+table.roster.both-weeks .cell-wrap { gap:2px; min-height:18px; }
+table.roster.both-weeks .chip { font-size:9.5px; line-height:1.15; padding:2px 3px; gap:1px; align-items:flex-start; }
+table.roster.both-weeks .chip .chip-label { white-space:normal; word-break:break-word; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; }
+table.roster.both-weeks .chip .chip-x { display:none; padding:0 1px; }
+table.roster.both-weeks .chip:hover .chip-x { display:inline; }
+table.roster.both-weeks .add-cell-btn { font-size:0; padding:2px 0; }
+table.roster.both-weeks .add-cell-btn::after { content:'+'; font-size:12px; }
+table.roster.both-weeks .add-cell-btn.unavail::after { content:'✕'; font-size:10px; }
+table.roster.both-weeks .memo-p { font-size:8.5px; line-height:12px; padding:0 2px; }
 @media print {
   @page { size: A4 landscape; margin: 8mm; }
 
