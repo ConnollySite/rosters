@@ -937,6 +937,12 @@ function shiftRunsOn(shift, di) {
 }
 function shiftHasPeopleOn(shift, di) { return shift.slots.some(row => row[di]); }
 function ensureStatusHoursMode(st) { if (!st.hoursMode) st.hoursMode = 'none'; }
+// hours a status label is worth (older saves only had the "Paid 8h" tick)
+function statusHours(st) {
+  if (!st) return 0;
+  if (st.hours !== undefined && st.hours !== null && st.hours !== '') { const h = parseFloat(st.hours); return isNaN(h) ? 0 : h; }
+  return st.hoursMode === 'paid8' ? 8 : 0;
+}
 
 // ── Hours calculation (shift durations, weekly & two-week totals, rest gaps) ──
 function timeToMinutes(t) {
@@ -959,8 +965,8 @@ function computeWeeklyHours(tab, empName) {
     const statusId = getStatus(tab, empName, di);
     if (statusId) {
       const st = getStatusType(statusId);
-      if (st && st.hoursMode === 'paid8') total += 8;
-      return;
+      total += statusHours(st);
+      if (!(st && st.withShift)) return; // label replaces the shift; with "+ shift" the shift hours count too
     }
     findAssignmentsInTab(tab, empName, di).forEach(m => { total += shiftDurationHours(tab.data[m.si]); });
   });
@@ -1910,7 +1916,9 @@ function ctxFor(shiftIdx, slotIdx, dayIdx) {
 function assignShift(empName, dayIdx, shiftIdx, slotIdx, replaceMatch) {
   const shift = currentTab().data[shiftIdx];
   // mutually exclusive with a day status
-  if (getStatus(currentTab(), empName, dayIdx)) delete currentTab().statusAssignments[statusKey(empName, dayIdx)];
+  { const sid = getStatus(currentTab(), empName, dayIdx), sst = sid && getStatusType(sid);
+    // a "+ shift" label lives together with the shift; any other label is replaced by it
+    if (sid && !(sst && sst.withShift)) delete currentTab().statusAssignments[statusKey(empName, dayIdx)]; }
   if (replaceMatch) {
     const oldShift = currentTab().data[replaceMatch.si];
     const fromLabel = `${oldShift.title} · ${oldShift.slotNames[replaceMatch.sli]}`;
@@ -2604,8 +2612,11 @@ function renderStatusMgr() {
       <div class="mgr-status-row" data-i="${i}">
         <input type="color" class="mgr-status-color" value="${esc(s.color)}" data-i="${i}" title="Label colour" />
         <input class="modal-input mgr-status-label" value="${esc(s.label)}" data-i="${i}" />
-        <label class="mgr-status-paid" title="Counts as 8 paid hours toward the weekly total">
-          <input type="checkbox" class="mgr-status-paid-cb" data-i="${i}" ${s.hoursMode==='paid8'?'checked':''}> Paid 8h
+        <label class="mgr-status-paid" title="How many hours this label counts toward the weekly total (0 = no hours)" style="white-space:nowrap">
+          <input type="number" class="mgr-status-hrs" data-i="${i}" min="0" max="24" step="0.25" value="${statusHours(s)}" style="width:62px;padding:5px 6px;font-size:13px;border:1px solid #ced4da"> h
+        </label>
+        <label class="mgr-status-paid" title="Tick if the shift under this label still counts its hours (the label hours are added on top)" style="white-space:nowrap">
+          <input type="checkbox" class="mgr-status-ws" data-i="${i}" ${s.withShift ? 'checked' : ''}> + shift
         </label>
         <button class="mgr-del-status" data-i="${i}" title="Delete label">✕</button>
       </div>`).join('')
@@ -2617,12 +2628,25 @@ function renderStatusMgr() {
       saveData(); render();
     });
   });
-  list.querySelectorAll('.mgr-status-paid-cb').forEach(inp => {
+  list.querySelectorAll('.mgr-status-ws').forEach(inp => {
+    inp.addEventListener('change', e => {
+      const s = statusTypes[+e.target.dataset.i];
+      s.withShift = e.target.checked;
+      logActivity('shift-act', `Status "${s.label}" ${s.withShift ? 'now also counts the shift hours' : 'no longer counts the shift hours'}`, '');
+      saveData(); render();
+    });
+  });
+  list.querySelectorAll('.mgr-status-hrs').forEach(inp => {
     inp.addEventListener('change', e => {
       const i = +e.target.dataset.i;
       const s = statusTypes[i];
-      s.hoursMode = e.target.checked ? 'paid8' : 'none';
-      logActivity('shift-act', `Status "${s.label}" ${e.target.checked ? 'now counts as 8 paid hours' : 'no longer counts hours'}`, '');
+      let h = parseFloat(String(e.target.value).replace(',', '.'));
+      if (isNaN(h) || h < 0) h = 0; if (h > 24) h = 24;
+      const before = statusHours(s);
+      s.hours = h;
+      s.hoursMode = h > 0 ? 'paid8' : 'none'; // kept for older copies of the app
+      e.target.value = h;
+      if (before !== h) logActivity('shift-act', `Status "${s.label}" now counts ${h}h (was ${before}h)`, '');
       saveData(); render();
     });
   });
@@ -2656,7 +2680,7 @@ document.getElementById('statusMgrCloseBtn').addEventListener('click', () => doc
 document.getElementById('statusMgrModal').addEventListener('click', e => { if (e.target===document.getElementById('statusMgrModal')) document.getElementById('statusMgrModal').classList.remove('open'); });
 document.getElementById('mgrAddStatusBtn').addEventListener('click', () => {
   const id = 'st'+Date.now();
-  statusTypes.push({ id, label: 'New Label', color: '#0d6efd' });
+  statusTypes.push({ id, label: 'New Label', color: '#0d6efd', hoursMode: 'none', hours: 0 });
   logActivity('shift-act', `Status label created: "New Label"`, '');
   saveData(); renderStatusMgr(); render();
 });
