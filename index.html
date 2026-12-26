@@ -1762,8 +1762,63 @@ function addTab() {
   if (existing) mirrorShiftDefsOntoTab(existing, tab);
   logActivity('tab-act', `Tab added: "${label}"`, currentPeriod().name);
   saveData(); render();
+  return tab;
 }
-document.getElementById('addTabBtn').addEventListener('click', addTab);
+// "+" asks how to start the new week: copy the shifts, or the shifts + everyone's schedule
+function openNewWeekDialog() {
+  const tabs = currentTabs();
+  const prevIdx = tabs.length - 1;
+  let opts = '';
+  periods.forEach((per, pi) => per.tabs.forEach((t, ti) => {
+    const sel = (per === currentPeriod() && ti === prevIdx) ? ' selected' : '';
+    opts += `<option value="${pi}|${ti}"${sel}>${esc(per.name)} › ${esc(t.name)}${t.dayLabels && t.dayLabels[0] ? ' ('+esc(t.dayLabels[0])+')' : ''}</option>`;
+  }));
+  if (!opts) { addTab(); return; }
+  const ov = document.createElement('div');
+  ov.style.cssText = 'position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px';
+  const rb = (v, t, d, chk) => `<label style="display:flex;gap:10px;align-items:flex-start;border:1px solid #E2E2DC;padding:10px 12px;cursor:pointer;margin-top:8px"><input type="radio" name="nwMode" value="${v}"${chk ? ' checked' : ''} style="margin-top:3px"><span><b>${t}</b><br><span style="font-size:12.5px;color:#666">${d}</span></span></label>`;
+  ov.innerHTML = `<div style="background:#fff;color:#111;padding:20px;width:min(460px,94vw);font-family:inherit;box-shadow:0 10px 30px rgba(0,0,0,.25)">
+    <div style="font-weight:700;font-size:16px;margin-bottom:4px">New week</div>
+    <div style="font-size:13px;color:#555">Copy from:</div>
+    <select id="nwSrc" style="width:100%;padding:8px;font-size:14px;margin-top:4px">${opts}</select>
+    ${rb('shifts', 'Copy the shifts only', 'Same shifts, times and posts — no names, so you fill the schedule.', false)}
+    ${rb('all', 'Copy the shifts + staff schedule', 'Everyone keeps the same shifts on the same days. Staff who left are not copied.', true)}
+    ${rb('blank', 'Blank week', 'Starts with the standard shift list and no names.', false)}
+    <label id="nwStatWrap" style="display:block;margin-top:10px;font-size:13px"><input type="checkbox" id="nwStat" checked> Also copy OFF / statuses (holidays, sick…)</label>
+    <div style="margin-top:16px;display:flex;gap:8px;justify-content:flex-end">
+      <button class="btn btn-dark" id="nwCancel">Cancel</button>
+      <button class="btn btn-green" id="nwGo">Create week</button>
+    </div></div>`;
+  document.body.appendChild(ov);
+  const upd = () => { ov.querySelector('#nwStatWrap').style.display = ov.querySelector('input[name=nwMode]:checked').value === 'all' ? '' : 'none'; };
+  ov.querySelectorAll('input[name=nwMode]').forEach(r => r.addEventListener('change', upd));
+  ov.querySelector('#nwCancel').onclick = () => ov.remove();
+  ov.addEventListener('click', e => { if (e.target === ov) ov.remove(); });
+  ov.querySelector('#nwGo').onclick = () => {
+    const mode = ov.querySelector('input[name=nwMode]:checked').value;
+    const [pi, ti] = ov.querySelector('#nwSrc').value.split('|').map(Number);
+    const src = periods[pi] && periods[pi].tabs[ti];
+    const withStat = ov.querySelector('#nwStat').checked;
+    ov.remove();
+    const tab = addTab();
+    if (!tab || !src || mode === 'blank') return;
+    if (mode === 'shifts') {
+      mirrorShiftDefsOntoTab(src, tab);
+      tab.data.forEach(sh => { sh.slots = sh.slotNames.map(() => new Array(DAYS.length).fill('')); ensureDayLength(sh); ensureSlotNames(sh); ensureShiftTimes(sh); });
+    } else {
+      tab.data = JSON.parse(JSON.stringify(src.data));
+      tab.data.forEach(sh => {
+        ensureDayLength(sh); ensureSlotNames(sh); ensureShiftTimes(sh);
+        sh.slots.forEach(row => { for (let d = 0; d < row.length; d++) if (row[d] && !empActiveIn(row[d], tab)) row[d] = ''; });
+      });
+      tab.statusAssignments = {};
+      if (withStat) Object.entries(src.statusAssignments || {}).forEach(([k, v]) => { if (empActiveIn(k.split('||')[0], tab)) tab.statusAssignments[k] = v; });
+    }
+    logActivity('tab-act', `New week "${tab.name}" — ${mode === 'all' ? 'shifts + schedule' : 'shifts'} copied from "${periods[pi].name} › ${src.name}"`, currentPeriod().name);
+    saveData(); render();
+  };
+}
+document.getElementById('addTabBtn').addEventListener('click', openNewWeekDialog);
 
 // ── LOAD FROM ANOTHER PERIOD / WEEK ─────────────────────────────────
 // Copies the shifts, who is on each shift and the statuses (leave, off...) of
