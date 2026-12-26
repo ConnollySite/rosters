@@ -385,6 +385,9 @@ td.hours-cell { background:#FAFAF8; }
 @media (max-width:760px){ .toolbar .tb span { display:none; } .seg .tb span, .more summary span { display:inline; } .exception-toggle { margin-left:0; } }
 }
 
+table.roster.both-weeks th.wk-head { text-align:center; font-size:13px; letter-spacing:.06em; text-transform:uppercase; }
+table.roster.both-weeks .wk2 { border-left:4px solid #111 !important; }
+table.roster.both-weeks td.day-slot-cell { min-width:92px; }
 @media print {
   @page { size: A4 landscape; margin: 8mm; }
 
@@ -1685,11 +1688,21 @@ function renderTabBar() {
     div.innerHTML = `<span class="tab-name">${esc(t.name)}</span>` + (wsTxt ? `<span style="font-size:10px;opacity:.7;margin-left:4px;" title="Week starts Friday ${esc(wsTxt)} (from the day headers)">${esc(wsTxt)}</span>` : '') +
       (currentTabs().length > 1 ? `<span class="del-tab" data-i="${i}" title="Delete tab">✕</span>` : '');
     div.querySelector('.tab-name').addEventListener('dblclick', () => startRenameTab(i));
-    div.addEventListener('click', e => { if (e.target.classList.contains('del-tab')) return; activeTab = i; render(); });
+    div.addEventListener('click', e => { if (e.target.classList.contains('del-tab')) return; activeTab = i; setBothWeeks(false); render(); });
     const del = div.querySelector('.del-tab');
     if (del) del.addEventListener('click', e => { e.stopPropagation(); deleteTab(i); });
     c.appendChild(div);
   });
+  if (currentTabs().length >= 2) {   // both weeks of the period side by side
+    const b = document.createElement('div');
+    b.className = 'tab' + (bothWeeks ? ' active' : '');
+    b.innerHTML = '<span class="tab-name">⧉ Both weeks</span>';
+    b.title = 'Show Week 1 and Week 2 of this period in one table';
+    b.addEventListener('click', () => { setBothWeeks(!bothWeeks); render(); });
+    c.appendChild(b);
+  }
+  // a week tab chosen while "Both weeks" is on: show that week alone
+  c.querySelectorAll('.tab').forEach((d, i) => { if (i < currentTabs().length && bothWeeks) d.classList.remove('active'); });
 }
 function startRenameTab(i) {
   const span = document.querySelectorAll('.tab-name')[i];
@@ -2041,7 +2054,95 @@ function prevThursdayText(emp) {
   findAssignmentsInTab(t, emp, di).forEach(m => { const sh = t.data[m.si]; parts.push(sh.title + ' · ' + sh.slotNames[m.sli]); });
   return 'Previous Thursday ' + label + ': ' + (parts.length ? parts.join(' + ') : 'no shift');
 }
+/* ===== "Both weeks": Week 1 and Week 2 of the period in one table (Roster view only) ===== */
+let bothWeeks = (function () { try { return localStorage.getItem('roster_both_weeks') === '1'; } catch (e) { return false; } })();
+function setBothWeeks(v) { bothWeeks = !!v; try { localStorage.setItem('roster_both_weeks', bothWeeks ? '1' : '0'); } catch (e) {} }
+function renderRosterBoth() {
+  const period = currentPeriod(), tabs = period.tabs;
+  const container = document.getElementById('rosterView');
+  // the pair of weeks that holds the open tab (1st+2nd, 3rd+4th, ...)
+  const base = Math.floor(activeTab / 2) * 2;
+  const W = [base, Math.min(base + 1, tabs.length - 1)].filter((x, i, a) => a.indexOf(x) === i);
+  const keep = activeTab;
+  const lists = W.map(ti => { activeTab = ti; return sortedEmployees(); });
+  activeTab = keep;
+  const emps = lists[0].slice(); (lists[1] || []).forEach(e => { if (emps.indexOf(e) < 0) emps.push(e); });
+  if (!emps.length) { container.innerHTML = '<span style="color:#6c757d;padding:20px;display:block">No employees added yet.</span>'; return; }
+  let html = '<table class="roster both-weeks"><thead><tr><th class="name-corner" rowspan="2">Employee</th>';
+  W.forEach((ti, k) => { html += `<th class="day-th wk-head${k ? ' wk2' : ''}" colspan="${DAYS.length + 1}">${esc(tabs[ti].name)}</th>`; });
+  html += '</tr><tr>';
+  W.forEach((ti, k) => {
+    const tab = tabs[ti]; ensureDayLabels(tab);
+    DAYS.forEach((d, di) => { const colorClass = di===1 ? 'day-sat' : (di===2 ? 'day-sun' : ''); html += `<th class="day-th ${colorClass}${k && di === 0 ? ' wk2' : ''}">${esc(tab.dayLabels[di])}</th>`; });
+    html += `<th class="day-th hours-th">Hrs${k ? ' (2wk)' : ''}</th>`;
+  });
+  html += '</tr></thead><tbody>';
+  emps.forEach(emp => {
+    html += `<tr><td class="emp-name-cell" title="${esc(prevThursdayText(emp))}">${empNameCellHtml(emp)}</td>`;
+    W.forEach((ti, w) => {
+      activeTab = ti;
+      const tab = tabs[ti];
+      const active = empActiveIn(emp, tab);
+      DAYS.forEach((day, di) => {
+        let cellInner = '';
+        if (active) {
+          const statusId = getStatus(tab, emp, di);
+              let statusHtml = '';
+          if (statusId) {
+            const st = getStatusType(statusId);
+            const color = st ? st.color : '#6c757d';
+            const label = st ? st.label : statusId;
+            statusHtml = `<div class="chip status-chip" style="background:${esc(color)};color:#fff;border-color:${esc(color)}" data-emp="${esc(emp)}" data-di="${di}" data-w="${w}" data-status="${esc(statusId)}">
+              <span class="chip-label">${esc(label)}</span>
+              <span class="chip-x" data-act="remove-status">✕</span>
+            </div>`;
+          }
+          {
+            const matches = findAssignmentsInTab(tab, emp, di);
+            const availViolation = !statusId && hasAvailabilityViolation(tab, emp, di, matches);
+            let chipsHtml = matches.map(m => {
+              const shift = tab.data[m.si];
+              const isExceptionExtra = matches.length > 1;
+              const style = shift.color ? ` style="background:${esc(shift.color)};color:#fff;border-color:${esc(shift.color)}"` : '';
+              return `<div class="chip${isExceptionExtra?' exception-chip':''}${statusId?' under-status':''}"${style} data-si="${m.si}" data-sli="${m.sli}" data-emp="${esc(emp)}" data-di="${di}" data-w="${w}">
+                <span class="chip-label">${holidayOn(emp, dayISO(tab, di)) ? `<span title="On holiday in the Holiday Manager" style="font-size:9px;border:1px solid currentColor;padding:0 2px;margin-right:2px">HOL</span>` : ''}${esc(shift.title)} · ${esc(shift.slotNames[m.sli])}${availViolation ? ` <span class="avail-badge" title="${esc(describeAvailabilityViolation(tab, emp, di, matches))}">⚠️</span>` : ''}</span>
+                <span class="chip-x" data-act="remove">✕</span>
+              </div>`;
+            }).join('');
+            const addBtn = statusId ? '' : matches.length === 0
+              ? (isDayOff(emp, di) ? `<div class="add-cell-btn unavail" data-emp="${esc(emp)}" data-di="${di}" data-w="${w}" title="Not available on this day (all day)">✕ Unavailable</div>` : `<div class="add-cell-btn" data-emp="${esc(emp)}" data-di="${di}" data-w="${w}">+ Add</div>`)
+              : (allowExceptions ? `<div class="add-cell-btn small" data-emp="${esc(emp)}" data-di="${di}" data-w="${w}">+</div>` : '');
+            cellInner = `${statusHtml}${chipsHtml}${addBtn}`;
+          }
+        }
+        html += `<td class="day-slot-cell${w && di === 0 ? ' wk2' : ''}${active && hasRestViolation(tab, emp, di) ? ' rest-violation' : ''}"><div class="cell-wrap">${cellInner}</div></td>`;
+      });
+      const wh = active ? computeWeeklyHours(tab, emp) : 0;
+      const ch = w ? computeCumulativeHours(period, ti, emp) : wh;
+      html += `<td class="hours-cell">${w ? `${fmtHours(wh)} <span class="hrs-cum">(${fmtHours(ch)})</span>` : fmtHours(wh)}</td>`;
+    });
+    activeTab = keep;
+    html += '</tr>';
+  });
+  html += '</tbody></table>';
+  activeTab = keep;
+  container.innerHTML = html;
+  // every click works on the week of the cell that was clicked
+  const onWeek = el => { activeTab = W[+el.dataset.w || 0]; };
+  container.querySelectorAll('.chip:not(.status-chip)').forEach(chip => {
+    const si = +chip.dataset.si, sli = +chip.dataset.sli, di = +chip.dataset.di, emp = chip.dataset.emp;
+    chip.addEventListener('click', e => { onWeek(chip); if (e.target.dataset.act === 'remove') { removeAssignment(emp, di, si, sli); return; } openPicker(emp, di, chip, { si, sli }); });
+    chip.addEventListener('contextmenu', e => { e.preventDefault(); onWeek(chip); clearTimeout(tipTimer); showShiftTooltip(si, di, chip); });
+  });
+  container.querySelectorAll('.chip.status-chip').forEach(chip => {
+    const di = +chip.dataset.di, emp = chip.dataset.emp;
+    chip.addEventListener('click', e => { onWeek(chip); if (e.target.dataset.act === 'remove-status') { clearStatus(emp, di); return; } openPicker(emp, di, chip, null); });
+  });
+  container.querySelectorAll('.add-cell-btn').forEach(btn => { btn.addEventListener('click', () => { onWeek(btn); openPicker(btn.dataset.emp, +btn.dataset.di, btn, null); }); });
+}
+
 function renderRoster() {
+  if (bothWeeks && currentTabs().length >= 2) return renderRosterBoth();
   const tab = currentTab();
   const container = document.getElementById('rosterView');
   const emps = sortedEmployees();
