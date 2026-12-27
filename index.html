@@ -3637,6 +3637,7 @@ window.addEventListener('focus', pollCloud);
 <div id="opWin" style="display:none">
   <div id="opHead"><span id="opTitle">Open posts</span><span id="opCopy" title="Copy the open posts (for WhatsApp)">Copy</span><span id="opPop" title="Take it out of the browser: its own window, always on top">⧉</span><span id="opMin" title="Make small / big">▁</span><span id="opClose" title="Close">✕</span></div>
   <div id="opDays"></div>
+  <div id="opOpa" title="Make the window see-through, to see what is behind it"><span>Transparency</span><input type="range" id="opOpaR" min="0" max="80" step="5" value="0"><b id="opOpaV">0%</b></div>
   <div id="opBody"></div>
 </div>
 <style>
@@ -3656,7 +3657,11 @@ window.addEventListener('focus', pollCloud);
 #opBody .op-slot .sl { color: #868e96; min-width: 74px; }
 #opBody .op-open { color: #dc3545; font-weight: bold; }
 #opBody .op-none { color: #198754; padding: 10px 0; text-align: center; font-weight: bold; }
-#opWin.small #opDays, #opWin.small #opBody { display: none; }
+#opWin.small #opDays, #opWin.small #opBody, #opWin.small #opOpa, #opWin.in-pip #opOpa { display: none; }
+#opOpa { display: flex; align-items: center; gap: 8px; padding: 4px 10px; border-bottom: 1px solid #e9ecef; font-size: 11px; color: #495057; }
+#opOpa input { flex: 1; accent-color: #212529; }
+#opOpa b { min-width: 30px; text-align: right; }
+#opWin.in-pip { opacity: 1 !important; }
 #opHead #opPop, #opHead #opCopy { cursor: pointer; opacity: .8; font-size: 14px; }
 #opWin.in-pip { position: static; width: 100%; height: 100vh; max-height: none; border: 0; border-radius: 0; box-shadow: none; }
 #opWin.in-pip #opHead { border-radius: 0; cursor: default; }
@@ -3670,7 +3675,7 @@ window.addEventListener('focus', pollCloud);
   let lastText = '';   // the same list as text, for 
   const titleEl = document.getElementById('opTitle'), popEl = document.getElementById('opPop'), minEl = document.getElementById('opMin'), closeEl = document.getElementById('opClose'), head = document.getElementById('opHead');
   const KEY = 'roster_openposts_v1';
-  let st = { open: false, x: null, y: null, day: 'all', small: false };
+  let st = { open: false, x: null, y: null, day: 'all', small: false, see: 0 };
   try { st = Object.assign(st, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
   function keep() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
   function place() { if (st.x != null) { win.style.left = Math.max(0, Math.min(window.innerWidth - 120, st.x)) + 'px'; win.style.top = Math.max(0, Math.min(window.innerHeight - 40, st.y)) + 'px'; win.style.right = 'auto'; } }
@@ -3728,6 +3733,11 @@ window.addEventListener('focus', pollCloud);
     body.innerHTML = h;
   }
   daysBox.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; st.day = b.dataset.d === 'all' ? 'all' : Number(b.dataset.d); keep(); draw(); });
+  // transparency: 0% = solid, up to 80% see-through (remembered on this computer)
+  const opaR = document.getElementById('opOpaR'), opaV = document.getElementById('opOpaV');
+  function applySee() { const v = Math.max(0, Math.min(80, +st.see || 0)); opaR.value = v; opaV.textContent = v + '%'; win.style.opacity = String(1 - v / 100); }
+  opaR.addEventListener('input', () => { st.see = +opaR.value; applySee(); keep(); });
+  applySee();
   function setOpen(v) { st.open = v; keep(); win.style.display = v ? 'flex' : 'none'; win.classList.toggle('small', !!st.small); if (v) { place(); draw(); } }
   document.getElementById('openPostsBtn').addEventListener('click', () => setOpen(!st.open));
   closeEl.addEventListener('click', () => { if (pip) pip.close(); setOpen(false); });
