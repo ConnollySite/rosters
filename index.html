@@ -889,7 +889,8 @@ function deepCopyPeriod(period, newName) {
         slots: shift.slots.map(row => row.slice()),
         startTime: shift.startTime || '',
         finishTime: shift.finishTime || '',
-        runDays: Array.isArray(shift.runDays) ? shift.runDays.slice() : undefined
+        runDays: Array.isArray(shift.runDays) ? shift.runDays.slice() : undefined,
+        validFrom: shift.validFrom || '', validTo: shift.validTo || ''
       }))
     }))
   };
@@ -908,7 +909,8 @@ function deepCopyTab(tab, newName) {
       slots: shift.slots.map(row => row.slice()),
       startTime: shift.startTime || '',
       finishTime: shift.finishTime || '',
-      runDays: Array.isArray(shift.runDays) ? shift.runDays.slice() : undefined
+      runDays: Array.isArray(shift.runDays) ? shift.runDays.slice() : undefined,
+      validFrom: shift.validFrom || '', validTo: shift.validTo || ''
     }))
   };
 }
@@ -932,8 +934,20 @@ function ensureShiftTimes(shift) {
   if (shift.finishTime === undefined) shift.finishTime = '';
 }
 // Days a shift runs on (indexes into DAYS). Missing = every day.
-function shiftRunsOn(shift, di) {
+function shiftRunsOnWeekday(shift, di) {
   return !Array.isArray(shift.runDays) || shift.runDays.indexOf(di) >= 0;
+}
+// Dates a shift exists: from (empty = always) until (empty = repeats from then on)
+function shiftInDates(shift, iso) {
+  if (!iso || (!shift.validFrom && !shift.validTo)) return true;
+  if (shift.validFrom && iso < shift.validFrom) return false;
+  if (shift.validTo && iso > shift.validTo) return false;
+  return true;
+}
+function shiftRunsOn(shift, di, tab) {
+  if (!shiftRunsOnWeekday(shift, di)) return false;
+  if (!shift.validFrom && !shift.validTo) return true;
+  return shiftInDates(shift, dayISO(tab || currentTab(), di));
 }
 function shiftHasPeopleOn(shift, di) { return shift.slots.some(row => row[di]); }
 function ensureStatusHoursMode(st) { if (!st.hoursMode) st.hoursMode = 'none'; }
@@ -1007,7 +1021,8 @@ function mirrorShiftDefsOntoTab(sourceTab, target) {
     if (!target.data[si]) {
       target.data[si] = { title: shift.title, color: shift.color, slotNames: shift.slotNames.slice(),
         slots: shift.slotNames.map(() => new Array(DAYS.length).fill('')), startTime: shift.startTime, finishTime: shift.finishTime,
-        runDays: Array.isArray(shift.runDays) ? shift.runDays.slice() : undefined };
+        runDays: Array.isArray(shift.runDays) ? shift.runDays.slice() : undefined,
+        validFrom: shift.validFrom || '', validTo: shift.validTo || '' };
     } else {
       target.data[si].title = shift.title;
       target.data[si].color = shift.color;
@@ -1015,6 +1030,7 @@ function mirrorShiftDefsOntoTab(sourceTab, target) {
       target.data[si].startTime = shift.startTime;
       target.data[si].finishTime = shift.finishTime;
       target.data[si].runDays = Array.isArray(shift.runDays) ? shift.runDays.slice() : undefined;
+      target.data[si].validFrom = shift.validFrom || ''; target.data[si].validTo = shift.validTo || '';
       // Keep target's slot row count in step with source's slot count,
       // preserving existing assignment data for rows that still exist.
       while (target.data[si].slots.length < shift.slotNames.length) target.data[si].slots.push(new Array(DAYS.length).fill(''));
@@ -2489,7 +2505,14 @@ function renderShiftMgr() {
       </div>
       <div class="mgr-shift-days" title="Days this shift runs. Untick the days it does not run, so it is not shown empty on those days.">
         <span>Runs on</span>
-        ${DAYS.map((d, di) => `<label><input type="checkbox" class="mgr-run-day" data-si="${si}" data-di="${di}" ${shiftRunsOn(shift, di) ? 'checked' : ''}>${esc(String(d).slice(0,3))}</label>`).join('')}
+        ${DAYS.map((d, di) => `<label><input type="checkbox" class="mgr-run-day" data-si="${si}" data-di="${di}" ${shiftRunsOnWeekday(shift, di) ? 'checked' : ''}>${esc(String(d).slice(0,3))}</label>`).join('')}
+      </div>
+      <div class="mgr-shift-days" title="Dates this shift exists. Leave Until empty and it repeats every week from then on.">
+        <span>Date from</span>
+        <input type="date" class="mgr-valid" data-k="validFrom" data-si="${si}" value="${esc(shift.validFrom||'')}" style="font:inherit;font-size:12.5px;padding:3px 4px;border:1px solid #ced4da">
+        <span>until</span>
+        <input type="date" class="mgr-valid" data-k="validTo" data-si="${si}" value="${esc(shift.validTo||'')}" style="font:inherit;font-size:12.5px;padding:3px 4px;border:1px solid #ced4da">
+        <span style="color:#868e96;font-size:11.5px">${shift.validTo ? '' : (shift.validFrom ? 'repeats from then on' : 'always')}</span>
       </div>
       ${shift.slotNames.map((sn, sli) => `
         <div class="mgr-slot-row" data-si="${si}" data-sli="${sli}">
@@ -2532,6 +2555,20 @@ function renderShiftMgr() {
       tab.data[si].finishTime = e.target.value;
       logActivity('shift-act', `Shift "${tab.data[si].title}" finish time set to ${e.target.value || '(none)'}`, `${currentPeriod().name} · ${tab.name}`);
       saveData(); renderShiftMgr(); render();
+    });
+  });
+  list.querySelectorAll('.mgr-valid').forEach(inp => {
+    inp.addEventListener('change', e => {
+      const si = +e.target.dataset.si, k = e.target.dataset.k, shift = tab.data[si];
+      const v = e.target.value || '';
+      const other = k === 'validFrom' ? shift.validTo : shift.validFrom;
+      if (v && other && (k === 'validFrom' ? v > other : v < other)) { alert('"Until" must be on or after "Date from".'); e.target.value = shift[k] || ''; return; }
+      shift[k] = v;
+      // the same shift in the later weeks gets the same dates
+      const at = tabWeekStartISO(tab);
+      if (at) allTabsEverywhere().forEach(t => { const ws = tabWeekStartISO(t); if (t === tab || !ws || ws < at) return; t.data.forEach(sh => { if (sh.title === shift.title) { sh.validFrom = shift.validFrom || ''; sh.validTo = shift.validTo || ''; } }); });
+      logActivity('shift-act', `Shift "${shift.title}" dates: ${shift.validFrom ? 'from ' + fmtISO(shift.validFrom) : 'always'}${shift.validTo ? ' until ' + fmtISO(shift.validTo) : ' (repeats from then on)'}`, `${currentPeriod().name} · ${tab.name}`);
+      saveData(); render(); renderShiftMgr();
     });
   });
   list.querySelectorAll('.mgr-run-day').forEach(cb => {
@@ -3932,7 +3969,7 @@ async function exportExcel() {
         shift.slots.forEach(function (row, sli) {
           var r = [shift.title || '', (shift.slotNames && shift.slotNames[sli]) || '', shift.startTime || '', shift.finishTime || ''];
           days.forEach(function (d, di) {
-            var runs = !shift.runDays || shift.runDays.indexOf(di) >= 0;
+            var runs = shiftRunsOn(shift, di, tab);
             if (!runs) { r.push('—'); return; }
             var n = row[di] || '';
             if (n) { var mm = getEmpMeta(n) || {}; if (mm.empNo && mm.empNo !== '000000') n += ' (' + mm.empNo + ')'; }
