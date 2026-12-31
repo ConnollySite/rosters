@@ -195,6 +195,7 @@ body{background:var(--bg);color:var(--ink);font-family:"Helvetica Neue",Helvetic
   <button class="btn-names" id="openNamesBtn">👤 Manage names</button>
   <button class="btn-names" id="cloudBtn">☁️ …</button>
   <button class="btn-names" id="readyBtn">☐ Mark day as ready</button>
+  <button class="btn-names" id="tgFileBtn" title="Fill the names from a Time Gate page saved as HTML">📥 Time Gate file</button><input type="file" id="tgFile" accept=".html,.htm,.zip" multiple style="display:none">
   <button class="btn-names" id="opSendBtn">📡 Send to Onboard Patrol</button>
   <button class="btn-print" id="printTabBtn" title="PDF with only the tab that is open now (e.g. Connolly)">🖨 This tab only</button>
   <button class="btn-print" id="printBtn">🖨 Print / PDF</button>
@@ -1260,6 +1261,192 @@ cdInit().then(function(){
 <script>
 // close the post options box when clicking anywhere else
 document.addEventListener('click', function(e){ if(!e.target.closest('.ctrl') && !e.target.closest('.more-btn')) document.querySelectorAll('.post.menu-open').forEach(function(x){ x.classList.remove('menu-open'); }); });
+</script>
+<script>
+/* ===== Import from Time Gate (link made by the "Time Gate → Today's Teams" bookmark) ===== */
+(function(){
+  var pack=null;
+  var K_SITE='tg_site_post', K_PERSON='tg_person_post';
+  function getJ(k){ try{ return JSON.parse(localStorage.getItem(k)||'{}'); }catch(e){ return {}; } }
+  function setJ(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+  function fold(s){ return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(); }
+  function toks(s){ return fold(s).split(/[^a-z0-9]+/).filter(Boolean); }
+  // "Lindner Lisboa, Mickel" -> the employee "Mickel Lisboa" if known, else "Mickel Lindner"
+  function personName(tg){
+    tg=String(tg||'').trim(); if(!tg) return '';
+    var p=tg.split(','), last=(p[0]||'').trim(), first=(p[1]||'').trim();
+    if(!first) return tg;
+    var ft=toks(first), lt=toks(last).filter(function(t){ return ['da','de','do','dos','das','e','van','von','del'].indexOf(t)<0; }), best='', score=0;
+    // a known employee needs the same first name and one of the surnames
+    getAllEmployees().forEach(function(e){
+      var et=toks(e); if(!et.length) return;
+      var fOk=ft.indexOf(et[0])>=0, sN=et.slice(1).filter(function(t){ return lt.indexOf(t)>=0; }).length;
+      var sc=(fOk?2:0)+sN*2;
+      if(fOk && sN && sc>score){ score=sc; best=e; }
+    });
+    if(best) return best;
+    return first.split(/\s+/)[0]+' '+last;
+  }
+  // Time Gate site -> Today's Teams post (first time only; after that your own choices are remembered)
+  var SITE_POST=[[/kilbarrack/i,'Kilbarrack'],[/howth static/i,'Howth Static'],[/bray static/i,'Bray Static'],[/day north/i,'Day North'],[/day south/i,'Day South'],
+    [/north charlie/i,'North Charlie'],[/north alpha/i,'North Alpha'],[/north bravo/i,'North Bravo'],[/south(side)? alpha/i,'South Alpha'],[/south(side)? bravo/i,'South Bravo'],
+    [/tara/i,'Tara Street'],[/central/i,'Central'],[/sligo/i,'Sligo Line'],[/belfast/i,'Belfast Line'],[/balbriggan/i,'Balbriggan Line'],[/maynooth/i,'Maynooth Line'],
+    [/pelletstown/i,'Pelletstown'],[/rosslare/i,'Rosslare'],[/northern commuter/i,'Northern'],[/north ?west/i,'North West'],[/north ?east/i,'North East'],[/car alpha/i,'Car Alpha'],[/car bravo/i,'Car Bravo']];
+  function postKey(p){ return fold(p).replace(/[^a-z0-9]/g,''); }
+
+  function start(p){
+    pack=p;
+    setDate(pack.date);
+    var posts=[]; state.data.sections.forEach(function(sec){ sec.posts.forEach(function(p){ posts.push({id:p.id, label:p.name+' ('+sec.title+')', key:postKey(p.name), name:p.name}); }); });
+    var byKey={}; posts.forEach(function(p){ if(!byKey[p.key]) byKey[p.key]=p.id; });
+    // staff codes in Today's Teams: "NA1:2400 122" -> NA1 is slot 0 of North Alpha
+    var byCode={};
+    state.data.sections.forEach(function(sec){ sec.posts.forEach(function(p){ (p.staff||[]).forEach(function(st,i){
+      var c=String(st.code||'').split(':')[0].replace(/\s+/g,'').toUpperCase(); if(/^[A-Z]{2,3}[1-9]$/.test(c) && !byCode[c]) byCode[c]={post:p.id, slot:i};
+    }); }); });
+    var siteMap=getJ(K_SITE), personMap=getJ(K_PERSON);
+    function guess(site){
+      if(siteMap[site]!=null) return siteMap[site];
+      if(/\bASB\b|\(AS\)|supervisor|events?\b/i.test(site)) return '';
+      for(var i=0;i<SITE_POST.length;i++) if(SITE_POST[i][0].test(site)) return byKey[postKey(SITE_POST[i][1])]||'';
+      var last=String(site).split(' - ').pop().replace(/\((sec|as)\)?|team/gi,'');
+      return byKey[postKey(last)]||'';
+    }
+    var rows=[];
+    pack.sites.forEach(function(si){ si.d.forEach(function(d){ if(!d[0]) return; var nm=personName(d[0]); var pk=si.s+'|'+nm;
+      var hit=d[2]&&byCode[d[2]];
+      rows.push({site:si.s, tg:d[0], name:nm, time:d[1], code:d[2]||'', slot: hit?hit.slot:null, post: hit ? hit.post : (personMap[pk]!=null ? personMap[pk] : guess(si.s))}); }); });
+    var valid={}; posts.forEach(function(p){ valid[p.id]=1; }); rows.forEach(function(r){ if(r.post && !valid[r.post]) r.post=''; });
+    var opts=function(sel){ return '<option value="">— skip —</option>'+posts.map(function(p){ return '<option value="'+esc(p.id)+'"'+(p.id===sel?' selected':'')+'>'+esc(p.label)+'</option>'; }).join(''); };
+    var ov=document.createElement('div');
+    ov.style.cssText='position:fixed;inset:0;z-index:5000;background:rgba(0,0,0,.5);display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow:auto';
+    var lastSite=null, body='';
+    rows.forEach(function(r,i){
+      if(r.site!==lastSite){ body+='<tr><td colspan="3" style="background:#eee;font-weight:bold;padding:5px 8px">'+esc(r.site)+'</td></tr>'; lastSite=r.site; }
+      body+='<tr><td style="padding:4px 8px"><input data-n="'+i+'" value="'+esc(r.name)+'" style="font:inherit;width:100%;padding:3px 5px;border:1px solid #ccc"><div style="font-size:11px;color:#777">Time Gate: '+esc(r.tg)+'</div></td><td style="padding:4px 8px;white-space:nowrap">'+esc(r.time)+(r.code?'<div style="font-weight:bold">'+esc(r.code)+'</div>':'')+'</td><td style="padding:4px 8px"><select data-p="'+i+'" style="font:inherit;max-width:230px">'+opts(r.post)+'</select></td></tr>';
+    });
+    ov.innerHTML='<div style="background:#fff;color:#111;width:min(760px,100%);font:14px Arial,sans-serif;border-top:4px solid #2563EB">'+
+      '<div style="padding:12px 14px;border-bottom:1px solid #ddd"><b style="font-size:16px">Import from Time Gate — '+esc(pack.date)+'</b><div style="font-size:12.5px;color:#555;margin-top:3px">Check the post of each person. Your choices are remembered for next time. Posts left out keep their names.</div></div>'+
+      '<div style="max-height:62vh;overflow:auto"><table style="width:100%;border-collapse:collapse">'+(body||'<tr><td style="padding:14px">No names came from Time Gate.</td></tr>')+'</table></div>'+
+      '<div style="padding:10px 14px;border-top:1px solid #ddd;display:flex;gap:8px;justify-content:flex-end;align-items:center;flex-wrap:wrap"><label style="flex:1;font-size:12.5px"><input type="checkbox" id="tgTimes"> Also set the post times from Time Gate</label><button id="tgNo" style="font:inherit;padding:8px 12px;border:1px solid #111;background:#fff;cursor:pointer">Cancel</button><button id="tgYes" style="font:inherit;font-weight:bold;padding:8px 12px;background:#111;color:#fff;border:0;cursor:pointer">Fill Today\'s Teams</button></div></div>';
+    document.body.appendChild(ov);
+    ov.querySelector('#tgNo').onclick=function(){ ov.remove(); };
+    ov.querySelector('#tgYes').onclick=function(){
+      var byPost={}, times={};
+      rows.forEach(function(r,i){
+        r.name=ov.querySelector('[data-n="'+i+'"]').value.trim();
+        var np=ov.querySelector('[data-p="'+i+'"]').value; if(np!==r.post) r.slot=null; r.post=np;
+        if(!r.code) personMap[r.site+'|'+r.name]=r.post;
+        if(!r.post||!r.name) return;
+        (byPost[r.post]=byPost[r.post]||[]).push(r); if(!times[r.post]) times[r.post]=r.time;
+      });
+      // one site to one post: remember it as the default for that site
+      var bySite={}; rows.forEach(function(r){ (bySite[r.site]=bySite[r.site]||{})[r.post]=1; });
+      Object.keys(bySite).forEach(function(s){ var k=Object.keys(bySite[s]); if(k.length===1) siteMap[s]=k[0]; });
+      setJ(K_SITE,siteMap); setJ(K_PERSON,personMap);
+      var setTimes=ov.querySelector('#tgTimes').checked, n=0;
+      state.data.sections.forEach(function(sec){ sec.posts.forEach(function(p){
+        var list=byPost[p.id]; if(!list) return;
+        // the post gets exactly the people from Time Gate: by their column code (NA1 -> NA1 line) first, then the rest in order
+        p.staff.forEach(function(st){ st.name=''; });
+        var rest=[];
+        list.forEach(function(r){ if(r.slot!=null && p.staff[r.slot] && !p.staff[r.slot].name){ p.staff[r.slot].name=r.name; n++; } else rest.push(r); });
+        rest.forEach(function(r){ var f=p.staff.find(function(st){ return !st.name; }); if(f) f.name=r.name; else p.staff.push({name:r.name,code:'',note:''}); n++; });
+        if(setTimes && times[p.id]) p.time=times[p.id];
+      }); });
+      persist(); renderAll(); ov.remove();
+      if(typeof toast==='function') toast(n+' names filled from Time Gate');
+    };
+  }
+  window.tgOpenImport=start;
+
+  /* ---- a Time Gate page saved as HTML (SingleFile: one file can hold many tabs, packed as a zip) ---- */
+  function u16(b,o){ return b[o]|(b[o+1]<<8); }
+  function u32(b,o){ return (b[o]|(b[o+1]<<8)|(b[o+2]<<16)|(b[o+3]<<24))>>>0; }
+  function inflate(bytes){ return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer(); }
+  function zipHtmlFiles(buf){
+    var b=new Uint8Array(buf), e=-1;
+    for(var i=b.length-22;i>=Math.max(0,b.length-70000);i--){ if(b[i]===0x50&&b[i+1]===0x4b&&b[i+2]===5&&b[i+3]===6){ e=i; break; } }
+    if(e<0) return null;
+    var n=u16(b,e+10), cd=u32(b,e+16), size=u32(b,e+12);
+    // the zip may sit after an HTML header: find where the central directory really starts
+    var shift=(e-size)-cd; cd+=shift;
+    var out=[], p=cd, td=new TextDecoder();
+    for(var k=0;k<n;k++){
+      if(u32(b,p)!==0x02014b50) break;
+      var meth=u16(b,p+10), csz=u32(b,p+20), fl=u16(b,p+28), xl=u16(b,p+30), cl=u16(b,p+32), lo=u32(b,p+42)+shift;
+      var name=td.decode(b.subarray(p+46,p+46+fl));
+      if(/(^|\/)index\.html$/.test(name)){
+        var lfl=u16(b,lo+26), lxl=u16(b,lo+28), st=lo+30+lfl+lxl, data=b.subarray(st,st+csz);
+        out.push({name:name, meth:meth, data:data});
+      }
+      p+=46+fl+xl+cl;
+    }
+    return Promise.all(out.map(function(f){
+      return (f.meth===8?inflate(f.data):Promise.resolve(f.data)).then(function(x){ return td.decode(x); });
+    }));
+  }
+  function codeOf(t){ var m=/\b([A-Za-z]{2,3})\s?([1-9])\b/.exec(String(t||'').replace(/\bphone\b|\bcam\b|\bkey\b|\bbodyc?a?m\b|\bpost\b|\bslot\b/gi,' ')); return m?(m[1]+m[2]).toUpperCase():''; }
+  function readTG(html, date, into){
+    var d=new DOMParser().parseFromString(html,'text/html');
+    var el=d.querySelector('.SiteViewHeaderSiteName'); if(!el) return false;
+    var site=(el.getAttribute('title')||el.textContent||'').trim().replace(/^Irish Rail - /,'');
+    // column headers like "NORTH ALPHA (phone / NA1)", "Bodycam KI2", "cam TA 1" -> NA1, KI2, TA1
+    var codeAt={}, best=-1;
+    var cell0=d.querySelector('td.SiteViewSlotCell'), table=cell0&&cell0.closest('table');
+    if(table) [].forEach.call(table.querySelectorAll('tr'),function(tr){
+      var ths=tr.querySelectorAll('th'); if(!ths.length) return;
+      var map={}, hits=0, col=0;
+      [].forEach.call(ths,function(th){ var c=codeOf(th.textContent); if(c){ map[col]=c; hits++; } col+=(+th.getAttribute('colspan')||1); });
+      if(hits>best){ best=hits; codeAt=map; }
+    });
+    var list=[];
+    [].forEach.call(d.querySelectorAll('.DutyCell'),function(c){
+      var dd=c.getAttribute('data-cell-date'); if(dd) into.dates[dd]=1;
+      if(dd!==date||/\bDeleted\b/.test(c.className)) return;
+      var n=c.querySelector('.DutyEmployeeName'), t=c.querySelector('.DutyTimes'), td=c.closest('td');
+      list.push({n:n?n.textContent.trim():'', t:t?t.textContent.trim():'', s:c.getAttribute('data-start')||'', c:(td&&codeAt[td.cellIndex])||''});
+    });
+    list.sort(function(a,b){ return a.s.localeCompare(b.s); });
+    into.sites.push({s:site, d:list.map(function(x){ return [x.n,x.t,x.c]; })});
+    return true;
+  }
+  var fb=document.getElementById('tgFileBtn'), fi=document.getElementById('tgFile');
+  if(fb&&fi){
+    fb.onclick=function(){ fi.value=''; fi.click(); };
+    fi.onchange=function(){
+      var files=[].slice.call(fi.files||[]); if(!files.length) return;
+      var date=state.date, acc={sites:[], dates:{}}, seen={};
+      fb.textContent='📥 Reading…';
+      Promise.all(files.map(function(f){ return f.arrayBuffer(); })).then(function(bufs){
+        return Promise.all(bufs.map(function(buf){
+          var z=zipHtmlFiles(buf);
+          if(z) return z;
+          return [new TextDecoder().decode(buf)];
+        }));
+      }).then(function(groups){
+        var pages=0;
+        groups.forEach(function(g){ g.forEach(function(h){ if(readTG(h,date,acc)) pages++; }); });
+        // the same site saved twice: keep one
+        acc.sites=acc.sites.filter(function(x){ if(seen[x.s]) return false; seen[x.s]=1; return true; });
+        fb.textContent='📥 Time Gate file';
+        if(!pages){ alert('No Time Gate site pages were found in this file. Save the Site View pages with SingleFile and try again.'); return; }
+        var n=acc.sites.reduce(function(a,x){ return a+x.d.length; },0);
+        if(!n){ var ds=Object.keys(acc.dates).sort(); alert('The file has '+pages+' sites, but nobody on '+date+'.\n\nPick a day in Today\'s Teams that the file covers ('+(ds.length?ds[0]+' to '+ds[ds.length-1]:'no days')+') and try again.'); return; }
+        start({date:date, sites:acc.sites});
+      }).catch(function(e){ fb.textContent='📥 Time Gate file'; alert('Could not read the file: '+(e&&e.message||e)); });
+    };
+  }
+
+  // link made by the "TG → Today's Teams" bookmark
+  var m=/[#&]tg=([A-Za-z0-9_-]+)/.exec(location.hash);
+  if(m){
+    try{ var b=m[1].replace(/-/g,'+').replace(/_/g,'/'); while(b.length%4) b+='='; var p=JSON.parse(decodeURIComponent(escape(atob(b))));
+      history.replaceState(null,'',location.pathname+location.search); setTimeout(function(){ start(p); },1200);
+    }catch(e){ alert('The Time Gate link is broken.'); }
+  }
+})();
 </script>
 </body>
 </html>
