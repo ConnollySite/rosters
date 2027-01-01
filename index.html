@@ -1806,7 +1806,7 @@ function openNewWeekDialog() {
     ${rb('shifts', 'Copy the shifts only', 'Same shifts, times and posts — no names, so you fill the schedule.', false)}
     ${rb('all', 'Copy the shifts + staff schedule', 'Everyone keeps the same shifts on the same days. Staff who left are not copied.', true)}
     ${rb('blank', 'Blank week', 'Starts with the standard shift list and no names.', false)}
-    <label id="nwStatWrap" style="display:block;margin-top:10px;font-size:13px"><input type="checkbox" id="nwStat" checked> Also copy OFF / statuses (holidays, sick…)</label>
+    <label id="nwStatWrap" style="display:block;margin-top:10px;font-size:13px"><input type="checkbox" id="nwStat" checked> Also copy OFF / statuses — holidays, sick and requests are never copied</label>
     <div style="margin-top:16px;display:flex;gap:8px;justify-content:flex-end">
       <button class="btn btn-dark" id="nwCancel">Cancel</button>
       <button class="btn btn-green" id="nwGo">Create week</button>
@@ -1834,7 +1834,8 @@ function openNewWeekDialog() {
         sh.slots.forEach(row => { for (let d = 0; d < row.length; d++) if (row[d] && !empActiveIn(row[d], tab)) row[d] = ''; });
       });
       tab.statusAssignments = {};
-      if (withStat) Object.entries(src.statusAssignments || {}).forEach(([k, v]) => { if (empActiveIn(k.split('||')[0], tab)) tab.statusAssignments[k] = v; });
+      if (withStat) tab.statusAssignments = copyStatusesNoHolidays(src, tab);
+      tab.holAuto = {};
     }
     logActivity('tab-act', `New week "${tab.name}" — ${mode === 'all' ? 'shifts + schedule' : 'shifts'} copied from "${periods[pi].name} › ${src.name}"`, currentPeriod().name);
     saveData(); render();
@@ -1845,6 +1846,17 @@ document.getElementById('addTabBtn').addEventListener('click', openNewWeekDialog
 // ── LOAD FROM ANOTHER PERIOD / WEEK ─────────────────────────────────
 // Copies the shifts, who is on each shift and the statuses (leave, off...) of
 // any other week into the tab you are on. Day names/dates of this tab are kept.
+// holidays, sick and requests belong to one week only: they are never copied into another week
+function isHolidayStatus(id) {
+  if (id === 'hol' || id === 'sick') return true;
+  const st = getStatusType(id);
+  return !!(st && /\bhol\b|holiday|comp\s*hol|annual\s*leave|\bsick|\brequest/i.test(st.label || ''));
+}
+function copyStatusesNoHolidays(src, tab) {
+  const out = {};
+  Object.entries(src.statusAssignments || {}).forEach(([k, v]) => { if (!isHolidayStatus(v) && empActiveIn(k.split('||')[0], tab)) out[k] = v; });
+  return out;
+}
 function openLoadFrom() {
   const cur = currentTab();
   let opts = '';
@@ -1859,7 +1871,7 @@ function openLoadFrom() {
     <h3 style="margin:0 0 6px;">Load from another week</h3>
     <p style="margin:0 0 12px;font-size:13px;color:#555;">Copies the shifts and everyone's assignments into <b>${esc(currentPeriod().name)} › ${esc(cur.name)}</b>. What is in this tab now is replaced.</p>
     <select id="lfSrc" style="width:100%;padding:8px;font-size:14px;">${opts}</select>
-    <label style="display:block;margin-top:10px;font-size:13px;"><input type="checkbox" id="lfStat" checked> Also copy statuses (holiday, off, sick...)</label>
+    <label style="display:block;margin-top:10px;font-size:13px;"><input type="checkbox" id="lfStat" checked> Also copy statuses (off, unavailable...) — holidays, sick and requests are never copied</label>
     <div style="margin-top:16px;display:flex;gap:8px;justify-content:flex-end;">
       <button class="btn btn-dark" id="lfCancel">Cancel</button>
       <button class="btn btn-green" id="lfGo">Load</button>
@@ -1874,7 +1886,8 @@ function openLoadFrom() {
     if (hasData && !confirm('This tab already has assignments. Replace them?')) return;
     cur.data = JSON.parse(JSON.stringify(src.data));
     cur.data.forEach(sh => { ensureDayLength(sh); ensureSlotNames(sh); ensureShiftTimes(sh); });
-    cur.statusAssignments = ov.querySelector('#lfStat').checked ? JSON.parse(JSON.stringify(src.statusAssignments || {})) : {};
+    cur.statusAssignments = ov.querySelector('#lfStat').checked ? copyStatusesNoHolidays(src, cur) : {};
+    cur.holAuto = {};
     logActivity('tab-act', `Loaded from "${periods[pi].name} › ${src.name}"`, `${currentPeriod().name} · ${cur.name}`);
     saveData(); render(); ov.remove();
   };
